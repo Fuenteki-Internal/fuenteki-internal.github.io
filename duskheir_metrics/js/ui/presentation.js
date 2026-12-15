@@ -297,7 +297,8 @@
   function results(state) {
     const out = state.output;
     const minPlayers = state.config.sample.min_players;
-    const counts = DH.util.countBy(out.order, (id) => out.results[id].status);
+    const counts = DH.util.countBy(out.order, (id) => out.results[id].valueStatus || out.results[id].status);
+    const withAlarms = out.order.filter((id) => out.results[id].alarms.some((a) => a.triggered)).length;
     const group = (pillar) =>
       h(
         'div',
@@ -315,7 +316,7 @@
                 null,
                 h('span', { class: 'result-name' }, kpiTitle(id)),
                 h('span', { class: 'result-value' }, formatValue(r.value, r.unit)),
-                statusChip(r.status, r.side, r.reliable ? null : t('provisional', { n: minPlayers }))
+                DH.dom.kpiStatus(r, minPlayers)
               );
             })
         )
@@ -333,7 +334,8 @@
           { class: 'status-counts' },
           ['ok', 'notice', 'alarm', 'missing_reference', 'no_data']
             .filter((s) => counts.get(s))
-            .map((s) => h('span', { class: 'chip chip-' + s }, t('status.' + s) + ': ' + num(counts.get(s), 0)))
+            .map((s) => h('span', { class: 'chip chip-' + s }, t('range.' + s) + ': ' + num(counts.get(s), 0)))
+            .concat(withAlarms ? [h('span', { class: 'chip chip-alarms' }, t('dash.withAlarms') + ': ' + num(withAlarms, 0))] : [])
         ),
         fitBox('', h('div', { class: 'result-cols' }, h('div', null, pillars.slice(0, half).map(group)), h('div', null, pillars.slice(half).map(group)))),
       ],
@@ -373,11 +375,11 @@
         { class: 'kpi-headline' },
         h('span', { class: 'kpi-value' }, formatValue(r.value, r.unit)),
         r.unit === 'count' || r.unit === 'per_player' ? h('span', { class: 'muted' }, DH.dom.unitLabel(r.unit)) : null,
-        statusChip(r.status, r.side, r.reliable ? null : t('provisional', { n: minPlayers }))
+        DH.dom.kpiStatus(r, minPlayers)
       ),
       V.bullet(r, (v) => formatValue(v, r.unit)),
       h('p', { class: 'kpi-meta' }, t('col.expected') + ': ' + formatRange(r.range, r.unit) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *')),
-      h('p', { class: 'reading-box reading-' + r.status }, h('strong', null, lead), ' ', text),
+      h('p', { class: 'reading-box reading-' + (r.valueStatus || r.status) }, h('strong', null, lead), ' ', text),
       active.length
         ? h(
             'div',
@@ -831,5 +833,5 @@
   }
 
   DH.ui = DH.ui || {};
-  DH.ui.presentation = { render, go, alarmGroups, scopeText, statusMark, COMPARATOR };
+  DH.ui.presentation = { render, go, reading, alarmGroups, scopeText, statusMark, COMPARATOR };
 })(typeof window !== 'undefined' ? window : globalThis);

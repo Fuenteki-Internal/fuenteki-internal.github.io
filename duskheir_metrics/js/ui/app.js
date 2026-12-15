@@ -8,12 +8,12 @@
   const DH = root.DH;
   const { h } = DH.dom;
 
-  const VIEWS = ['admin', 'lab', 'presentation', 'report'];
+  const VIEWS = ['dashboard', 'admin', 'lab', 'presentation', 'report'];
   const PREFS_KEY = 'dh.prefs';
 
   const state = {
     view: 'admin',
-    labTab: 'overview',
+    labTab: 'combat',
     presSlide: 0,
     anchor: '',
     config: null,
@@ -222,6 +222,8 @@
       const stored = await storeBuffer(got.nombre, got.bytes.buffer, { shared: { id, at: got.fecha } });
       if (mine === turn) await activate(stored.id);
       setShared('updated', { name: got.nombre, at: got.fecha });
+      // Someone who opened the page without choosing a section lands on the results.
+      if (mine === turn && !root.location.hash && state.output) route();
     } catch (e) {
       setShared(e.status ? 'error' : 'offline', { code: e.status });
     }
@@ -275,13 +277,20 @@
     render();
   }
 
+  /** Link back to the FuentekiLab landing page, only when the page is served from the site. */
+  function homeLink() {
+    const { t } = DH.i18n;
+    const onSite = /^https?:$/.test(root.location.protocol) && /\/duskheir_metrics\//.test(root.location.pathname);
+    return onSite ? h('a', { class: 'home-link', href: '../index.html', title: t('nav.home') }, h('span', { 'aria-hidden': 'true' }, '← '), 'FuentekiLab') : null;
+  }
+
   function header() {
     const { t } = DH.i18n;
     const p = prefs();
     return h(
       'header',
       { class: 'topbar' },
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), h('div', null, h('strong', null, t('app.title')), h('small', null, t('app.subtitle')))),
+      h('div', { class: 'brand' }, homeLink(), h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), h('div', null, h('strong', null, t('app.title')), h('small', null, t('app.subtitle')))),
       h(
         'nav',
         { class: 'tabs', 'aria-label': 'Sections' },
@@ -308,11 +317,20 @@
     );
   }
 
+  /** Height of the sticky top bar, so the filter row sticks right below it. */
+  function syncTopbar() {
+    const bar = root.document.querySelector('.topbar');
+    const sticky = bar && root.getComputedStyle(bar).position === 'sticky';
+    root.document.documentElement.style.setProperty('--topbar-h', sticky ? bar.offsetHeight + 'px' : '0px');
+  }
+
   function render() {
     const app = root.document.getElementById('app');
     const scrollY = root.scrollY;
     const page =
-      state.view === 'admin'
+      state.view === 'dashboard'
+        ? DH.ui.dashboard.render(state)
+        : state.view === 'admin'
         ? DH.ui.admin.render(state)
         : state.view === 'lab'
           ? DH.ui.lab.render(state)
@@ -320,6 +338,7 @@
             ? DH.ui.presentation.render(state)
             : DH.ui.report.render(state);
     app.replaceChildren(header(), page);
+    syncTopbar();
     const target = state.anchor ? root.document.getElementById(state.anchor) : null;
     if (target) {
       target.scrollIntoView();
@@ -330,11 +349,12 @@
   }
 
   function route() {
-    // #view, #lab/<tab>, #lab/<tab>/<KPI> or #presentation/<slide>
-    const parts = (root.location.hash || '#admin').slice(1).split('/');
+    // #view, #lab/<tab>, #lab/<tab>/<KPI> or #presentation/<slide>. Without a hash the page
+    // opens on the Dashboard when there are results and on Administration otherwise.
+    const parts = (root.location.hash || (state.output ? '#dashboard' : '#admin')).slice(1).split('/');
     const previous = state.view + '/' + state.labTab;
     state.view = VIEWS.includes(parts[0]) ? parts[0] : 'admin';
-    if (state.view === 'lab') state.labTab = parts[1] || 'overview';
+    if (state.view === 'lab') state.labTab = parts[1] || DH.ui.lab.DEFAULT_TAB;
     if (state.view === 'presentation') state.presSlide = parseInt(parts[1], 10) || 0;
     state.anchor = parts[2] ? 'kpi-' + parts[2] : '';
     if (previous !== state.view + '/' + state.labTab && !state.anchor) root.scrollTo(0, 0);
@@ -355,6 +375,7 @@
     state.compare = Object.assign({ base: '', other: '' }, p.compare);
     setCompareDefaults(await DH.store.list(), false);
     root.addEventListener('hashchange', route);
+    root.addEventListener('resize', syncTopbar);
     route();
     syncShared();
   }

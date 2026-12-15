@@ -198,7 +198,7 @@
     const result = (hasValue ? count('rep.kpi.value', r.players, { value: valueText(r) }) + ' ' + statusSentence(r) : t('rep.kpi.noValue')) + (r.reliable ? '' : ' ' + t('rep.kpi.provisional', { n: minPlayers }));
     const children = [
       para(pick(meta.measures) + ' ' + pick(meta.calculation)),
-      h('p', null, h('span', { class: 'rep-status' }, statusChip(r.status, r.side)), ' ', result),
+      h('p', null, h('span', { class: 'rep-status' }, DH.dom.kpiStatus(r, minPlayers)), ' ', result),
       alarmSentence(id, groups) ? para(alarmSentence(id, groups)) : null,
       (r.notes || []).length ? para(r.notes.map((n) => pick(DH.kpiMeta.notes[n])).join(' ')) : null,
       figure(ctx, views[0], meta.events),
@@ -380,7 +380,7 @@
         h('td', null, kpiName(id)),
         h('td', { class: 'num' }, valueText(r)),
         h('td', { class: 'num' }, formatRange(r.range, r.unit)),
-        h('td', null, statusChip(r.status, r.side)),
+        h('td', null, DH.dom.rangeChip(r)),
         h('td', { class: 'num' }, num(r.players, 0) + (r.reliable ? '' : ' *')),
         h('td', { class: 'num' }, num(r.alarms.filter((a) => a.triggered).length, 0))
       );
@@ -388,7 +388,7 @@
     const pillars = Object.keys(DH.kpiMeta.pillars);
     return section(ctx, 3, t('rep.results'), () => [
       para(t('rep.results.p1', { table: ctx.table + 1 })),
-      table(ctx, t('rep.table.summary'), [t('col.kpi'), t('col.value'), t('col.expected'), t('col.status'), t('col.players'), t('col.alarms')], summaryRows, '* ' + t('provisional', { n: minPlayers }) + '.'),
+      table(ctx, t('rep.table.summary'), [t('col.kpi'), t('col.value'), t('col.expected'), t('col.range'), t('col.players'), t('col.alarms')], summaryRows, '* ' + t('provisional', { n: minPlayers }) + '.'),
       pillars.map((pillar, i) => {
         const number = '3.' + (i + 1);
         const ids = out.order.filter((id) => DH.kpiMeta.kpis[id].pillar === pillar);

@@ -14,15 +14,16 @@ El tablero es un sitio estático: no requiere instalación, servidor ni dependen
 | 4 | Capturas cenitales de los niveles y mapas de calor | Implementada |
 | 5 | Presentación por pilares de diseño (diapositivas y página continua) | Implementada |
 | 6 | Informe automático vinculado a las decisiones de diseño | Implementada |
-| 7 | Revisión de idioma, accesibilidad, dispositivos móviles y exportación | Pendiente |
+| 7 | Tablero de los dieciséis indicadores, rangos y alarmas junto a cada indicador, lectura de cada resultado y exportación de gráficos | Implementada |
+| 8 | Revisión de idioma, accesibilidad y dispositivos móviles | En curso |
 
 ## Uso
 
 1. Abrir `index.html` en un navegador actual (Chrome, Edge o Firefox). Si el navegador restringe la página abierta desde el disco, se puede servir la carpeta con `python -m http.server 8765 --directory tools/metrics/dashboard` y abrir `http://localhost:8765`.
 2. En **Administración > Fuente de datos**, cargar el ZIP que envía Talo desde *Data exports*. También se aceptan el CSV de eventos, un libro XLSX con las mismas columnas o un registro de salida de Godot con líneas `[Metrics]`.
 3. Revisar **Validación de los datos**: qué sesiones se incluyeron, cuáles se excluyeron y por qué motivo.
-4. Consultar **Resumen de indicadores**, **Alarmas activas** y **Casos de decisión**.
-5. Ajustar, cuando corresponda, los **Filtros del análisis**, las **Referencias por nivel** y los **Umbrales y alarmas**. Los cambios se guardan en el navegador y recalculan los resultados de inmediato; la configuración puede exportarse e importarse como JSON para compartirla con el equipo.
+4. Consultar el **Tablero**, que reúne los dieciséis indicadores en una pantalla, y la lista *Qué revisar primero*. Con datos cargados, el tablero abre directamente en esta sección.
+5. Ajustar, cuando corresponda, los **Filtros del análisis**, las **Referencias por nivel** y los **Umbrales y alarmas**. El rango y las alarmas de cada indicador también se editan desde su panel en el Laboratorio (*Ajustar rango y alarmas*). Los cambios se guardan en el navegador y recalculan los resultados de inmediato; la configuración puede exportarse e importarse como JSON para compartirla con el equipo.
 
 ## Versiones y comparación
 
@@ -33,7 +34,7 @@ Cada archivo cargado se conserva como una versión, a la que se le puede asignar
 
 ## Datos compartidos y sitio del equipo
 
-El tablero se publica en el sitio interno del estudio, en `https://fuenteki-internal.github.io/duskheir_metrics/index.html`, y comparte la base de datos del equipo (Firebase Realtime Database) con el tablero de Jigsaw Jab. La dirección de la base y el nodo de Duskheir se definen en `js/config/shared_base.js`; con la dirección vacía, cada navegador conserva solo sus propias versiones.
+El tablero se publica en el sitio interno del estudio, en `https://fuenteki-internal.github.io/duskheir_metrics/index.html`, y comparte la base de datos del equipo (Firebase Realtime Database) con el tablero de Jigsaw Jab. En el sitio, el enlace *FuentekiLab* de la barra superior vuelve a la página de inicio del estudio; abierto desde el repositorio del juego, el enlace no se muestra. La dirección de la base y el nodo de Duskheir se definen en `js/config/shared_base.js`; con la dirección vacía, cada navegador conserva solo sus propias versiones.
 
 - **Al abrir el tablero** se consulta la última exportación compartida (`duskheir/ultimo`). Si todavía no está guardada en el navegador, se descarga, se registra como una versión más y se activa. Si ya estaba guardada, se conserva la selección de versiones vigente.
 - **Al cargar un archivo nuevo** se ofrece compartirlo con el equipo, lo que requiere la contraseña del equipo. Las versiones no compartidas muestran además el botón *Compartir* en el historial.
@@ -41,13 +42,20 @@ El tablero se publica en el sitio interno del estudio, en `https://fuenteki-inte
 
 La carpeta `duskheir_metrics/` del repositorio `fuenteki-internal.github.io` es una copia exacta de esta carpeta y no se edita a mano. Después de cada cambio en el tablero se ejecuta `tools/metrics/publish_dashboard.ps1`, que replica los archivos (incluidas las capturas de `maps/`) y elimina en el sitio los que ya no existen aquí; luego se confirman los cambios en ambos repositorios. Con `-Check`, el script solo informa si el sitio está desactualizado.
 
+## Tablero
+
+Reúne los dieciséis indicadores en una sola pantalla, agrupados por pilar de diseño. Cada tarjeta muestra el código, el valor, el nombre, una barra con la franja del rango esperado y la posición del valor, la posición respecto del rango y la cantidad de alarmas poblacionales activas; al seleccionarla se abre el indicador en el Laboratorio. Encima de las tarjetas se informan las sesiones analizadas, los indicadores dentro y fuera del rango y los indicadores con alarmas activas, junto con el pilar que concentra más indicadores fuera del rango.
+
+La lista *Qué revisar primero* presenta los indicadores fuera del rango y, a continuación, los que se encuentran dentro del rango con alarmas activas, cada uno con la lectura que el GDD asigna a ese resultado. Al final se listan los casos de decisión que se cumplen.
+
+**Rango y alarmas.** La posición del valor respecto del rango esperado y las alarmas poblacionales se informan por separado. Un indicador puede encontrarse dentro del rango y, a la vez, tener alarmas activas, porque las reglas de alarma evalúan la proporción de jugadores que cumple una condición y no el valor agregado. En todas las secciones, el chip de estado indica la posición respecto del rango (dentro del rango, desvío aceptable, fuera del rango, falta referencia o sin datos) y una marca aparte indica la cantidad de alarmas activas. Los textos del Informe y de la Presentación que cuentan indicadores «en alarma» incluyen ambos casos.
+
 ## Laboratorio
 
 El Laboratorio presenta los dieciséis indicadores agrupados por pilar de diseño, sobre el mismo análisis activo de la sección de Administración (versiones seleccionadas, filtros y umbrales).
 
-- **Panorama.** Resume las sesiones analizadas, los indicadores dentro del rango, los indicadores en alarma y las alarmas activas. Cada indicador se muestra como una tarjeta con su valor, su estado y su posición respecto del rango esperado; la tarjeta abre el detalle del indicador.
 - **Participantes.** Describe la muestra, sin intervenir en los indicadores: esquema de control y minutos de juego con cada esquema, grupo de experiencia, sistema operativo, resolución y relación de aspecto de la pantalla, modo de ventana, versión del juego y, desde el build que los registra, procesador, núcleos, tarjeta gráfica, memoria RAM (por rangos) y frecuencia de actualización. Cada característica se muestra como cantidad de sesiones y porcentaje de la muestra, con su tabla.
-- **Combate, Exploración, Plataformeo y Progresión.** Cada indicador incluye su valor general y entre una y tres vistas complementarias: la distribución de las observaciones, el desglose por encuentro, nivel, sección o jugador, matrices de encuentro por tipo de enemigo o de nivel por secreto, la curva de muerte según el número de intento, el saldo de Éter a lo largo de la sesión y mapas cenitales de permanencia, caídas y golpes de trampa.
+- **Combate, Exploración, Plataformeo y Progresión.** Cada indicador incluye su valor general, la lectura del resultado según el GDD, el editor de su rango esperado y de sus reglas de alarma (*Ajustar rango y alarmas*) y entre una y tres vistas complementarias: la distribución de las observaciones, el desglose por encuentro, nivel, sección o jugador, matrices de encuentro por tipo de enemigo o de nivel por secreto, la curva de muerte según el número de intento, el saldo de Éter a lo largo de la sesión y mapas cenitales de permanencia, caídas y golpes de trampa.
 - **Alarmas.** Reúne los casos de decisión que se cumplen y, por indicador y regla, cada alarma activa con su valor observado, su umbral y el tamaño de muestra.
 
 Criterios de representación:
@@ -56,6 +64,9 @@ Criterios de representación:
 - Los colores de estado (verde, rojo y celeste) se reservan para el estado del valor y se acompañan del mismo símbolo que en la Administración. Las series sin significado de estado usan una paleta categórica de orden fijo, verificada para distintos tipos de visión cromática.
 - Los mapas de calor y el descubrimiento de secretos usan escalas de diez niveles (ver *Mapas de nivel*); el resto de las matrices usa una escala secuencial de un solo tono. En los mapas de calor la escala se aplica sobre la raíz cuadrada del valor, para que unas pocas celdas de permanencia muy alta no oculten el resto del nivel.
 - Cada gráfico muestra sus valores al pasar el puntero o al recorrerlo con el teclado e incluye una vista en tabla con los mismos datos.
+- Cada gráfico puede descargarse como imagen PNG y, cuando tiene tabla, sus datos como CSV (separado por punto y coma en español). El resumen de cada indicador, con su valor y su lectura, también se descarga como PNG. Las imágenes incluyen las capturas de los niveles solo cuando la página se sirve desde un servidor; abierta desde el disco, el navegador impide leerlas.
+- El aviso de muestra insuficiente aparece una sola vez por página; los valores afectados se marcan con un asterisco y un borde punteado.
+- Los filtros del análisis quedan fijos debajo de la barra superior al desplazarse por la página.
 
 ## Presentación
 
@@ -129,7 +140,7 @@ Algunos indicadores requieren valores de referencia que no provienen de la telem
 | `js/engine/` | Validación de datos (`quality.js`), participantes y equipos (`participants.js`), estadísticos (`stats.js`), estados (`status.js`), indicadores (`kpis.js`) y comparación entre versiones (`compare.js`) |
 | `js/config/` | Diccionario de eventos embebido, configuración por defecto, textos de cada indicador en español e inglés y dirección de la base de datos del equipo (`shared_base.js`) |
 | `js/store/` | Versiones del conjunto de datos (IndexedDB), configuración guardada (localStorage) y copia compartida con el equipo (`shared.js`) |
-| `js/ui/` | Interfaz: estructura general (`app.js`), Administración (`admin.js`), Laboratorio (`lab.js`), Presentación (`presentation.js`), Informe (`report.js`) y componentes de gráficos sin bibliotecas externas (`charts.js`) |
+| `js/ui/` | Interfaz: estructura general (`app.js`), Tablero (`dashboard.js`), Administración (`admin.js`), Laboratorio (`lab.js`), Presentación (`presentation.js`), Informe (`report.js`), componentes de gráficos sin bibliotecas externas (`charts.js`) y exportación a PNG y CSV (`export.js`) |
 | `maps/` | Capturas cenitales de los niveles (`level_XX.webp`) y sus límites y marcadores (`level_maps.json`), generados en Godot |
 | `.gdignore` | Evita que el editor de Godot importe los archivos del tablero |
 | `sync_dictionary.py` | Copia `event_dictionary.json` a `js/config/event_dictionary.js` |

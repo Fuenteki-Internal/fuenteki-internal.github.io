@@ -187,13 +187,22 @@
 
   /** A chart with its title, caption and table view. */
   function block(title, caption, chart, table) {
-    return h(
+    const { t } = DH.i18n;
+    const tools = h(
+      'div',
+      { class: 'viz-export' },
+      DH.exporter.button(t('export.png'), t('export.png.title'), () => DH.exporter.png(figure, title)),
+      table ? DH.exporter.button(t('export.csv'), t('export.csv.title'), () => DH.exporter.csv(title, table.headers, table.rows)) : null
+    );
+    const figure = h(
       'figure',
       { class: 'viz-block' },
       h('figcaption', null, h('strong', null, title), caption ? h('span', { class: 'viz-caption' }, caption) : null),
       chart,
-      table ? h('details', { class: 'viz-table' }, h('summary', null, DH.i18n.t('viz.table')), DH.dom.table(table.headers, table.rows.map((r) => h('tr', null, r.map((c, i) => h(i ? 'td' : 'th', { class: i ? 'num' : null, scope: i ? null : 'row' }, c)))))) : null
+      table ? h('details', { class: 'viz-table' }, h('summary', null, t('viz.table')), DH.dom.table(table.headers, table.rows.map((r) => h('tr', null, r.map((c, i) => h(i ? 'td' : 'th', { class: i ? 'num' : null, scope: i ? null : 'row' }, c)))))) : null,
+      tools
     );
+    return figure;
   }
   // endregion
 
@@ -720,7 +729,7 @@
     const a = finite(band.min) ? x(band.min) : 0;
     const b = finite(band.max) ? x(band.max) : 100;
     el.appendChild(h('span', { class: 'bullet-band', style: 'left:' + a + '%;width:' + Math.max(1, b - a) + '%' }));
-    if (finite(v)) el.appendChild(h('span', { class: 'bullet-mark', style: 'left:' + x(v) + '%;background:' + statusColor(result.status) }));
+    if (finite(v)) el.appendChild(h('span', { class: 'bullet-mark', style: 'left:' + x(v) + '%;background:' + statusColor(result.valueStatus || result.status) }));
     bindTip(el, [{ value: format(v), label: DH.i18n.t('viz.expected') + ' ' + format(band.min) + ' – ' + format(band.max) }]);
     el.removeAttribute('aria-hidden');
     return el;

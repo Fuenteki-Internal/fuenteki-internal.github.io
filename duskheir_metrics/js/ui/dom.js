@@ -90,6 +90,34 @@
     );
   }
 
+  /** Position of the KPI value against its expected range, without the alarm rules. */
+  function rangeChip(r, provisional) {
+    const { t } = DH.i18n;
+    const status = r.valueStatus || r.status;
+    const icon = status === 'missing_reference' || status === 'no_data' ? '–' : SIDE_ICON[r.side || 'none'];
+    const title = t('range.' + status) + (r.side && r.side !== 'none' && r.side !== 'in' ? ', ' + t('side.' + r.side) : '');
+    return h(
+      'span',
+      { class: 'chip chip-' + status + (provisional ? ' chip-provisional' : ''), title: provisional ? title + '. ' + provisional : title },
+      h('span', { class: 'chip-icon', 'aria-hidden': 'true' }, icon),
+      t('range.' + status)
+    );
+  }
+
+  /** Number of population alarm rules that the data meet. */
+  function alarmBadge(count) {
+    const { t } = DH.i18n;
+    if (!count) return null;
+    return h('span', { class: 'chip chip-alarms' }, h('span', { class: 'chip-icon', 'aria-hidden': 'true' }, '⚑'), t(count === 1 ? 'lab.alarmsCount.one' : 'lab.alarmsCount', { n: count }));
+  }
+
+  /** Range chip and alarm count of one KPI result, shown together. */
+  function kpiStatus(r, minPlayers) {
+    const { t } = DH.i18n;
+    const triggered = (r.alarms || []).filter((a) => a.triggered).length;
+    return h('span', { class: 'kpi-status' }, rangeChip(r, r.reliable ? null : t('provisional', { n: minPlayers })), alarmBadge(triggered));
+  }
+
   function card(title, body, children, opts) {
     return h(
       'section',
@@ -139,5 +167,5 @@
     setTimeout(() => root.URL.revokeObjectURL(url), 1000);
   }
 
-  DH.dom = { h, append, formatValue, formatRange, unitLabel, statusChip, card, field, table, formatDate, formatDuration, download, SIDE_ICON, segmentLabel };
+  DH.dom = { h, append, formatValue, formatRange, unitLabel, statusChip, rangeChip, alarmBadge, kpiStatus, card, field, table, formatDate, formatDuration, download, SIDE_ICON, segmentLabel };
 })(typeof window !== 'undefined' ? window : globalThis);

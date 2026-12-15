@@ -297,8 +297,8 @@
             'tr',
             { class: row.statusChanged ? 'row-changed' : '' },
             h('td', null, kpiTitle(row.id)),
-            h('td', { class: 'num' }, formatValue(row.a.value, row.unit), ' ', statusChip(row.a.status, row.a.side, row.a.reliable ? null : t('provisional', { n: minPlayers }))),
-            h('td', { class: 'num' }, formatValue(row.b.value, row.unit), ' ', statusChip(row.b.status, row.b.side, row.b.reliable ? null : t('provisional', { n: minPlayers }))),
+            h('td', { class: 'num' }, formatValue(row.a.value, row.unit), ' ', DH.dom.kpiStatus(row.a, minPlayers)),
+            h('td', { class: 'num' }, formatValue(row.b.value, row.unit), ' ', DH.dom.kpiStatus(row.b, minPlayers)),
             h('td', { class: 'num strong' }, diffText(row)),
             h('td', null, h('span', { class: 'trend trend-' + row.trend }, TREND_ICON[row.trend] ? h('span', { 'aria-hidden': 'true' }, TREND_ICON[row.trend]) : null, t('trend.' + row.trend))),
             h('td', null, intervalText(row))
@@ -352,7 +352,7 @@
             h('td', null, kpiTitle(id)),
             h('td', { class: 'num strong' }, formatValue(r.value, r.unit), r.unit === 'count' || r.unit === 'per_player' ? h('small', { class: 'muted' }, ' ' + DH.dom.unitLabel(r.unit)) : null),
             h('td', { class: 'num' }, formatRange(r.range, r.unit)),
-            h('td', null, statusChip(r.status, r.side, r.reliable ? null : t('provisional', { n: minPlayers }))),
+            h('td', null, DH.dom.rangeChip(r, r.reliable ? null : t('provisional', { n: minPlayers }))),
             h('td', { class: 'num' }, num(r.players, 0), r.reliable ? null : h('span', { class: 'flag', title: t('provisional', { n: minPlayers }) }, ' *')),
             h('td', { class: 'num' }, triggered ? h('a', { href: '#alarm-' + id, onclick: (e) => { e.preventDefault(); const el = root.document.getElementById('alarm-' + id); if (el) el.scrollIntoView({ behavior: 'smooth' }); } }, String(triggered)) : '0')
           )
@@ -363,7 +363,7 @@
       t('summary.title'),
       t('summary.body'),
       [
-        table([t('col.kpi'), t('col.value'), t('col.expected'), t('col.status'), t('col.players'), t('col.alarms')], rows, { class: 'summary' }),
+        table([t('col.kpi'), t('col.value'), t('col.expected'), t('col.range'), t('col.players'), t('col.alarms')], rows, { class: 'summary' }),
         h('p', { class: 'footnote' }, '* ' + t('provisional', { n: minPlayers })),
       ],
       { wide: true, id: 'summary' }
@@ -552,7 +552,11 @@
     );
   }
 
-  function kpiEditor(state, id) {
+  /**
+   * Expected range, side policies and alarm parameters of one KPI. Every change is saved and
+   * recalculated at once. Shared by the threshold list and the panel of each KPI in the Lab.
+   */
+  function kpiSettings(state, id) {
     const cfg = state.config.kpis[id];
     const meta = DH.kpiMeta.kpis[id];
     const r = state.output ? state.output.results[id] : null;
@@ -563,10 +567,36 @@
       const pm = meta.params[p];
       return field(pick(pm.label) + (pm.unit ? ' (' + pm.unit + ')' : ''), pick(pm.help), numberInput(cfg.alarms[p], pm, (v) => DH.app.updateConfig((c) => (c.kpis[id].alarms[p] = v === null ? DH.defaultConfig.kpis[id].alarms[p] : v))));
     });
-    const details = h(
+    const changed = JSON.stringify(cfg) !== JSON.stringify(DH.defaultConfig.kpis[id]);
+    return [
+      h('h3', { class: 'settings-title' }, t('settings.range')),
+      h(
+        'div',
+        { class: 'form-grid' },
+        field(t('expected.min') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.min), numberInput(cfg.expected.min, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.min = v)))),
+        field(t('expected.max') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.max), numberInput(cfg.expected.max, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.max = v)))),
+        field(t('policy.below'), pick(eh.policy), select(cfg.policy.below, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.below = v)))),
+        field(t('policy.above'), pick(eh.policy), select(cfg.policy.above, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.above = v))))
+      ),
+      params.length ? h('h3', { class: 'settings-title' }, t('settings.alarms')) : null,
+      params.length ? h('div', { class: 'form-grid' }, params) : null,
+      h(
+        'div',
+        { class: 'button-row' },
+        h('button', { type: 'button', class: 'ghost', disabled: !changed, onclick: () => DH.app.updateConfig((c) => (c.kpis[id] = DH.util.deepClone(DH.defaultConfig.kpis[id]))) }, t('thresholds.restoreKpi')),
+        h('span', { class: 'muted small' }, changed ? t('settings.changed') : t('settings.gdd'))
+      ),
+    ];
+  }
+
+  function kpiEditor(state, id) {
+    const meta = DH.kpiMeta.kpis[id];
+    const r = state.output ? state.output.results[id] : null;
+    const minPlayers = state.config.sample.min_players;
+    return h(
       'details',
       { class: 'kpi-editor', open: openKpis.has(id), ontoggle: (e) => (e.target.open ? openKpis.add(id) : openKpis.delete(id)) },
-      h('summary', null, kpiTitle(id), r ? statusChip(r.status, r.side) : null),
+      h('summary', null, kpiTitle(id), r ? DH.dom.kpiStatus(r, minPlayers) : null),
       h(
         'div',
         { class: 'kpi-editor-body' },
@@ -584,19 +614,9 @@
           h('dt', null, t('thresholds.below')),
           h('dd', null, pick(meta.below))
         ),
-        h(
-          'div',
-          { class: 'form-grid' },
-          field(t('expected.min') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.min), numberInput(cfg.expected.min, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.min = v)))),
-          field(t('expected.max') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.max), numberInput(cfg.expected.max, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.max = v)))),
-          field(t('policy.below'), pick(eh.policy), select(cfg.policy.below, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.below = v)))),
-          field(t('policy.above'), pick(eh.policy), select(cfg.policy.above, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.above = v))))
-        ),
-        h('div', { class: 'form-grid' }, params),
-        h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'ghost', onclick: () => DH.app.updateConfig((c) => (c.kpis[id] = DH.util.deepClone(DH.defaultConfig.kpis[id]))) }, t('thresholds.restoreKpi')))
+        kpiSettings(state, id)
       )
     );
-    return details;
   }
 
   function thresholdsCard(state) {
@@ -753,5 +773,5 @@
   }
 
   DH.ui = DH.ui || {};
-  DH.ui.admin = { render, openShare, versionName, diffText, intervalText, TREND_ICON };
+  DH.ui.admin = { render, kpiSettings, openShare, versionName, diffText, intervalText, TREND_ICON };
 })(typeof window !== 'undefined' ? window : globalThis);

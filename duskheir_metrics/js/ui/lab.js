@@ -1,17 +1,21 @@
 /*
  * Lab section: every KPI with several views (distribution, breakdown by encounter, level,
- * section or player, matrices and maps), grouped in tabs by design pillar, plus an overview
- * and an alarm tab. It reads the same results as the Administration section.
+ * section or player, matrices and maps), grouped in tabs by design pillar, plus the
+ * participants and alarm tabs. Each KPI shows a reading in words and the editor of its
+ * range and alarms. The overview of all KPIs is the Dashboard section.
  */
 (function (root) {
   'use strict';
   const DH = root.DH;
-  const { h, statusChip } = DH.dom;
+  const { h } = DH.dom;
   const V = DH.viz;
 
-  const TABS = ['overview', 'participants', 'combat', 'exploration', 'platforming', 'progression', 'alarms'];
+  const TABS = ['participants', 'combat', 'exploration', 'platforming', 'progression', 'alarms'];
   // Tabs that are not a design pillar.
-  const OWN_TABS = ['overview', 'participants', 'alarms'];
+  const OWN_TABS = ['participants', 'alarms'];
+  const DEFAULT_TAB = 'combat';
+  // KPIs whose range and alarm editor is open; kept across renders.
+  const openSettings = new Set();
 
   function t(key, params) {
     return DH.i18n.t(key, params);
@@ -374,19 +378,23 @@
     const meta = DH.kpiMeta.kpis[id];
     const cfg = state.config.kpis[id];
     const minPlayers = state.config.sample.min_players;
-    const triggered = r.alarms.filter((a) => a.triggered).length;
-    const head = h(
-      'header',
-      { class: 'kpi-head' },
-      h('div', null, h('h2', null, pick(meta.name), ' ', h('span', { class: 'kpi-code' }, id)), h('p', { class: 'lead' }, pick(meta.measures))),
+    const [lead, text] = DH.ui.presentation.reading(r, meta);
+    const summary = h(
+      'div',
+      { class: 'kpi-summary' },
       h(
-        'div',
-        { class: 'kpi-figure' },
-        h('span', { class: 'kpi-value' }, DH.dom.formatValue(r.value, r.unit)),
-        r.unit === 'count' || r.unit === 'per_player' ? h('span', { class: 'muted' }, DH.dom.unitLabel(r.unit)) : null,
-        statusChip(r.status, r.side, r.reliable ? null : t('provisional', { n: minPlayers })),
-        h('span', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.formatRange(r.range, r.unit) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (triggered ? ' · ' + t(triggered === 1 ? 'lab.alarmsCount.one' : 'lab.alarmsCount', { n: triggered }) : ''))
-      )
+        'header',
+        { class: 'kpi-head' },
+        h('div', null, h('h2', null, pick(meta.name), ' ', h('span', { class: 'kpi-code' }, id)), h('p', { class: 'lead' }, pick(meta.measures))),
+        h(
+          'div',
+          { class: 'kpi-figure' },
+          h('span', { class: 'kpi-value' }, DH.dom.formatValue(r.value, r.unit), r.unit === 'count' || r.unit === 'per_player' ? h('small', { class: 'kpi-unit' }, ' ' + DH.dom.unitLabel(r.unit)) : null),
+          DH.dom.kpiStatus(r, minPlayers),
+          h('span', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.formatRange(r.range, r.unit) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *'))
+        )
+      ),
+      h('p', { class: 'reading-box reading-' + (r.valueStatus || r.status) }, h('strong', null, lead), ' ', text)
     );
     let views;
     try {
@@ -395,59 +403,28 @@
       views = [h('p', { class: 'message message-alarm' }, t('lab.viewError', { error: e.message }))];
     }
     const notes = (r.notes || []).map((n) => h('li', null, pick(DH.kpiMeta.notes[n])));
+    const settings = h(
+      'details',
+      { class: 'kpi-settings', open: openSettings.has(id), ontoggle: (e) => (e.target.open ? openSettings.add(id) : openSettings.delete(id)) },
+      h('summary', null, t('settings.title')),
+      h('div', { class: 'kpi-settings-body' }, h('p', { class: 'muted small' }, t('settings.body')), DH.ui.admin.kpiSettings(state, id))
+    );
     return h(
       'section',
       { class: 'card card-wide kpi-panel', id: 'kpi-' + id },
-      head,
-      r.reliable ? null : h('p', { class: 'message message-notice' }, t('provisional', { n: minPlayers }) + '. ' + t('lab.provisionalNote')),
+      summary,
+      h('div', { class: 'kpi-tools' }, settings, DH.exporter.button(t('export.summary'), t('export.summary.title'), () => DH.exporter.png(summary, id + ' ' + pick(meta.name)))),
       h('div', { class: 'viz-grid' }, views),
       notes.length ? h('ul', { class: 'notes' }, notes) : null,
       h('details', { class: 'reading' }, h('summary', null, t('lab.reading')), h('dl', { class: 'facts' }, h('dt', null, t('thresholds.calculation')), h('dd', null, pick(meta.calculation)), h('dt', null, t('thresholds.above')), h('dd', null, pick(meta.above)), h('dt', null, t('thresholds.below')), h('dd', null, pick(meta.below))))
     );
   }
 
-  function overview(state) {
-    const out = state.output;
-    const results = out.order.map((id) => out.results[id]);
-    const inRange = results.filter((r) => r.status === 'ok').length;
-    const alarms = results.reduce((acc, r) => acc + r.alarms.filter((a) => a.triggered).length, 0);
-    const kpiAlarm = results.filter((r) => r.status === 'alarm').length;
-    const rep = state.dataset.report;
-    const tiles = h(
-      'div',
-      { class: 'stat-row' },
-      V.stat(t('field.sessions'), num(rep.sessionsIncluded, 0), t('lab.ofLoaded', { n: num(rep.sessionsTotal, 0) })),
-      V.stat(t('lab.kpisInRange'), num(inRange, 0) + ' / ' + results.length),
-      V.stat(t('lab.kpisAlarm'), num(kpiAlarm, 0)),
-      V.stat(t('alarms.title'), num(alarms, 0), state.config.sample.min_players > rep.sessionsIncluded ? t('alarms.provisional') : null)
-    );
-    const groups = Object.keys(DH.kpiMeta.pillars).map((pillar) =>
-      h(
-        'section',
-        { class: 'card card-wide' },
-        h('h2', null, pick(DH.kpiMeta.pillars[pillar])),
-        h('p', { class: 'lead' }, pick(DH.kpiMeta.pillars[pillar].objective)),
-        h(
-          'div',
-          { class: 'tile-grid' },
-          out.order
-            .filter((id) => DH.kpiMeta.kpis[id].pillar === pillar)
-            .map((id) => {
-              const r = out.results[id];
-              return h(
-                'a',
-                { class: 'kpi-tile status-' + r.status, href: '#lab/' + pillar + '/' + id },
-                h('span', { class: 'kpi-name' }, pick(DH.kpiMeta.kpis[id].name), h('span', { class: 'kpi-code' }, id)),
-                h('span', { class: 'kpi-tile-value' }, DH.dom.formatValue(r.value, r.unit)),
-                statusChip(r.status, r.side, r.reliable ? null : t('provisional', { n: state.config.sample.min_players })),
-                V.bullet(r, fmt(r.unit)),
-                h('span', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.formatRange(r.range, r.unit))
-              );
-            })
-        )
-      )
-    );
-    return [h('section', { class: 'card card-wide' }, h('h2', null, t('lab.overview.title')), h('p', { class: 'lead' }, t('lab.overview.body')), tiles)].concat(groups);
+  /** One notice for the whole page when the sample is below the minimum. */
+  function sampleNotice(state) {
+    const min = state.config.sample.min_players;
+    if (state.dataset.report.sessionsIncluded >= min) return null;
+    return h('p', { class: 'message message-notice sample-notice' }, t('provisional', { n: min }) + '. ' + t('lab.provisionalNote') + ' ' + t('lab.provisionalMark'));
   }
 
   function alarmsTab(state) {
@@ -564,7 +541,7 @@
       return main;
     }
     indexPlayers(state);
-    const tab = TABS.includes(state.labTab) ? state.labTab : 'overview';
+    const tab = TABS.includes(state.labTab) ? state.labTab : DEFAULT_TAB;
     main.appendChild(
       h(
         'nav',
@@ -573,10 +550,11 @@
       )
     );
     main.appendChild(filterRow(state));
+    const notice = sampleNotice(state);
+    if (notice) main.appendChild(notice);
     const grid = h('div', { class: 'grid', role: 'tabpanel' });
     let content;
-    if (tab === 'overview') content = overview(state);
-    else if (tab === 'participants') content = participantsTab(state);
+    if (tab === 'participants') content = participantsTab(state);
     else if (tab === 'alarms') content = alarmsTab(state);
     else content = DH.kpis.ORDER.filter((id) => DH.kpiMeta.kpis[id].pillar === tab).map((id) => kpiPanel(state, id));
     content.forEach((c) => grid.appendChild(c));
@@ -591,5 +569,5 @@
   }
 
   DH.ui = DH.ui || {};
-  DH.ui.lab = { render, TABS, kpiViews, levelName };
+  DH.ui.lab = { render, TABS, DEFAULT_TAB, kpiViews, levelName, filterRow, sampleNotice };
 })(typeof window !== 'undefined' ? window : globalThis);
