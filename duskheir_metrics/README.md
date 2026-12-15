@@ -1,0 +1,150 @@
+# Tablero de métricas de Duskheir
+
+Herramienta de análisis de los datos de playtest de Duskheir, desarrollada para el trabajo final de Métricas de Videojuegos (UADE). Calcula los dieciséis indicadores definidos en el capítulo de métricas del GDD (Beta 2) a partir de una exportación de Talo, aplica las reglas de validación de datos del protocolo y compara cada resultado con su rango esperado y con las alarmas poblacionales correspondientes.
+
+El tablero es un sitio estático: no requiere instalación, servidor ni dependencias externas. Los datos se procesan en el navegador de quien lo utiliza; la única copia fuera de él es la exportación que el equipo decide compartir en su base de datos (ver *Datos compartidos y sitio del equipo*).
+
+## Estado del desarrollo
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Lectura de datos, validación, motor de indicadores y sección de Administración | Implementada |
+| 2 | Combinación y comparación de versiones del conjunto de datos | Implementada |
+| 3 | Laboratorio: gráficos por indicador y pestaña de alarmas | Implementada |
+| 4 | Capturas cenitales de los niveles y mapas de calor | Implementada |
+| 5 | Presentación por pilares de diseño (diapositivas y página continua) | Implementada |
+| 6 | Informe automático vinculado a las decisiones de diseño | Implementada |
+| 7 | Revisión de idioma, accesibilidad, dispositivos móviles y exportación | Pendiente |
+
+## Uso
+
+1. Abrir `index.html` en un navegador actual (Chrome, Edge o Firefox). Si el navegador restringe la página abierta desde el disco, se puede servir la carpeta con `python -m http.server 8765 --directory tools/metrics/dashboard` y abrir `http://localhost:8765`.
+2. En **Administración > Fuente de datos**, cargar el ZIP que envía Talo desde *Data exports*. También se aceptan el CSV de eventos, un libro XLSX con las mismas columnas o un registro de salida de Godot con líneas `[Metrics]`.
+3. Revisar **Validación de los datos**: qué sesiones se incluyeron, cuáles se excluyeron y por qué motivo.
+4. Consultar **Resumen de indicadores**, **Alarmas activas** y **Casos de decisión**.
+5. Ajustar, cuando corresponda, los **Filtros del análisis**, las **Referencias por nivel** y los **Umbrales y alarmas**. Los cambios se guardan en el navegador y recalculan los resultados de inmediato; la configuración puede exportarse e importarse como JSON para compartirla con el equipo.
+
+## Versiones y comparación
+
+Cada archivo cargado se conserva como una versión, a la que se le puede asignar un nombre y notas (por ejemplo, los cambios de diseño introducidos o las condiciones de la sesión).
+
+- **Análisis combinado.** Las versiones marcadas en la columna *Analizar* se reúnen en un único análisis. Como las exportaciones sucesivas de Talo suelen superponerse, un evento presente en más de un archivo se cuenta una sola vez, identificado por su id de Talo. Los registros de Godot no tienen un identificador global y no se deduplican.
+- **Comparación.** Dos versiones se comparan con la misma configuración. Para cada indicador se informa la diferencia (en puntos porcentuales cuando el indicador es un porcentaje), si el valor se acerca o se aleja del rango esperado y, cuando el indicador lo permite, un intervalo del 95 % de la diferencia: el de Newcombe (método híbrido de score) para proporciones con numerador y denominador (C01, C04, E01, P04, P05) y un intervalo bootstrap percentil para medianas (C02, C03, PL01, P01). Una diferencia se considera distinguible de la variación de muestreo cuando su intervalo no contiene el cero. Estos intervalos tratan cada intento como una observación independiente; dado que los intentos de un mismo jugador están correlacionados, con pocos jugadores subestiman la incertidumbre. Se listan además las alarmas que aparecen y las que dejan de cumplirse entre ambas versiones.
+
+## Datos compartidos y sitio del equipo
+
+El tablero se publica en el sitio interno del estudio, en `https://fuenteki-internal.github.io/duskheir_metrics/index.html`, y comparte la base de datos del equipo (Firebase Realtime Database) con el tablero de Jigsaw Jab. La dirección de la base y el nodo de Duskheir se definen en `js/config/shared_base.js`; con la dirección vacía, cada navegador conserva solo sus propias versiones.
+
+- **Al abrir el tablero** se consulta la última exportación compartida (`duskheir/ultimo`). Si todavía no está guardada en el navegador, se descarga, se registra como una versión más y se activa. Si ya estaba guardada, se conserva la selección de versiones vigente.
+- **Al cargar un archivo nuevo** se ofrece compartirlo con el equipo, lo que requiere la contraseña del equipo. Las versiones no compartidas muestran además el botón *Compartir* en el historial.
+- **Formato.** Cada envío crea `duskheir/versiones/<id>` con `info` (nombre del archivo, fecha y tamaño), `datos` (el archivo comprimido con gzip, en base64 y dividido en partes de ocho millones de caracteres) y `clave`, y actualiza `duskheir/ultimo`. Las reglas de la base admiten la escritura solo cuando la clave coincide con la del equipo.
+
+La carpeta `duskheir_metrics/` del repositorio `fuenteki-internal.github.io` es una copia exacta de esta carpeta y no se edita a mano. Después de cada cambio en el tablero se ejecuta `tools/metrics/publish_dashboard.ps1`, que replica los archivos (incluidas las capturas de `maps/`) y elimina en el sitio los que ya no existen aquí; luego se confirman los cambios en ambos repositorios. Con `-Check`, el script solo informa si el sitio está desactualizado.
+
+## Laboratorio
+
+El Laboratorio presenta los dieciséis indicadores agrupados por pilar de diseño, sobre el mismo análisis activo de la sección de Administración (versiones seleccionadas, filtros y umbrales).
+
+- **Panorama.** Resume las sesiones analizadas, los indicadores dentro del rango, los indicadores en alarma y las alarmas activas. Cada indicador se muestra como una tarjeta con su valor, su estado y su posición respecto del rango esperado; la tarjeta abre el detalle del indicador.
+- **Participantes.** Describe la muestra, sin intervenir en los indicadores: esquema de control y minutos de juego con cada esquema, grupo de experiencia, sistema operativo, resolución y relación de aspecto de la pantalla, modo de ventana, versión del juego y, desde el build que los registra, procesador, núcleos, tarjeta gráfica, memoria RAM (por rangos) y frecuencia de actualización. Cada característica se muestra como cantidad de sesiones y porcentaje de la muestra, con su tabla.
+- **Combate, Exploración, Plataformeo y Progresión.** Cada indicador incluye su valor general y entre una y tres vistas complementarias: la distribución de las observaciones, el desglose por encuentro, nivel, sección o jugador, matrices de encuentro por tipo de enemigo o de nivel por secreto, la curva de muerte según el número de intento, el saldo de Éter a lo largo de la sesión y mapas cenitales de permanencia, caídas y golpes de trampa.
+- **Alarmas.** Reúne los casos de decisión que se cumplen y, por indicador y regla, cada alarma activa con su valor observado, su umbral y el tamaño de muestra.
+
+Criterios de representación:
+
+- La franja sombreada marca el rango esperado y las líneas discontinuas, los umbrales de alarma y otras referencias, siempre con su nombre y su valor.
+- Los colores de estado (verde, rojo y celeste) se reservan para el estado del valor y se acompañan del mismo símbolo que en la Administración. Las series sin significado de estado usan una paleta categórica de orden fijo, verificada para distintos tipos de visión cromática.
+- Los mapas de calor y el descubrimiento de secretos usan escalas de diez niveles (ver *Mapas de nivel*); el resto de las matrices usa una escala secuencial de un solo tono. En los mapas de calor la escala se aplica sobre la raíz cuadrada del valor, para que unas pocas celdas de permanencia muy alta no oculten el resto del nivel.
+- Cada gráfico muestra sus valores al pasar el puntero o al recorrerlo con el teclado e incluye una vista en tabla con los mismos datos.
+
+## Presentación
+
+La Presentación ordena los resultados del análisis activo como una exposición oral: portada, objetivos de diseño e indicadores, recorrido del dato desde el juego hasta los indicadores (con las cifras de lectura y validación), muestra analizada, participantes y equipos (hasta seis características, con prioridad para la tarjeta gráfica y la memoria cuando el build las registra), resultados por objetivo, una diapositiva por indicador, los mapas de secretos, permanencia y caídas, las alarmas poblacionales agrupadas por regla, la comparación entre versiones, las conclusiones, las limitaciones y las referencias.
+
+- **Diapositiva de indicador.** Muestra qué mide el indicador, su valor, su estado, la posición respecto del rango esperado, la cantidad de jugadores, una lectura en una oración para lectores de otras áreas (dentro del rango, por encima o por debajo, con la interpretación de diseño del GDD), las alarmas activas y los eventos y propiedades de los que sale el número. El gráfico es la primera vista del indicador en el Laboratorio; los gráficos de barras con más de catorce filas se dividen en dos columnas.
+- **Formatos.** *Diapositivas* muestra una diapositiva por vez, diseñada en 1280 × 720 y escalada al espacio disponible o a la pantalla completa. *Documento* muestra todas las diapositivas en una página continua. En pantallas angostas las diapositivas se reacomodan al ancho del dispositivo.
+- **Navegación.** Flechas, Re Pág y Av Pág o la barra espaciadora avanzan y retroceden; Inicio y Fin van a la primera y a la última; F activa la pantalla completa. En pantallas táctiles se desliza hacia los costados. Cada diapositiva tiene su dirección (`#presentation/<número>`).
+- **Solo indicadores fuera de lo esperado.** Omite las diapositivas de los indicadores dentro del rango para una exposición breve.
+- **Comparación.** Usa las dos versiones elegidas en *Administración > Comparación entre versiones*; se omite si no hay dos versiones distintas.
+
+## Informe
+
+El Informe redacta, a partir del análisis activo, un documento con la estructura de un trabajo académico. Se actualiza con cada cambio de datos o de configuración y no requiere edición manual.
+
+| Parte | Contenido |
+|---|---|
+| Portada y resumen | Curso, título, equipo, fecha, versiones analizadas; resumen con la muestra, la cantidad de indicadores en cada estado y las alarmas activas |
+| 1. Introducción | El juego, los cuatro objetivos de diseño del GDD y la organización del informe |
+| 2. Método | Instrumentación (diccionario de eventos y contexto común), procesamiento y validación (Tabla 1), indicadores y criterios de evaluación (Tabla 2), muestra (Figura 1), participantes y equipos (criterio del esquema de control, valores más frecuentes y Tabla 3) |
+| 3. Resultados | Tabla resumen y, por objetivo, cada indicador: qué mide, cómo se calcula, valor, estado, alarmas activas con su caso más marcado y la visualización principal del Laboratorio como figura numerada |
+| Comparación | Las dos versiones elegidas en Administración, con la tabla de diferencias e intervalos; se omite si no hay dos versiones distintas |
+| Discusión | Por objetivo, la lectura del GDD de cada desvío y las reglas de alarma que se cumplen; casos de decisión verificados |
+| Limitaciones y conclusiones | Generadas a partir de la muestra, la validación y los estados; próximos pasos |
+| Referencias y anexos | Referencias citadas; diccionario de eventos (Anexo A), configuración del análisis (Anexo B) y detalle de todas las alarmas activas (Anexo C) |
+
+- **Títulos.** Los títulos de sección son más grandes y tienen un color propio en cada tema (amarillo y violeta claro en el tema noche; violeta y azul en el tema día), para ubicar las secciones con rapidez.
+- **Figuras y tablas.** Se numeran en orden de aparición, con el número y el título arriba y una nota abajo que indica los eventos y propiedades de origen.
+- **Impresión y PDF.** *Imprimir o guardar como PDF* abre el diálogo de impresión del navegador. La página se imprime en A4, siempre con los colores del tema día, sin la barra de navegación, y evita cortar figuras, tablas y mapas entre páginas cuando caben en una.
+- **Anexos.** Pueden omitirse con la casilla *Incluir anexos*.
+
+## Mapas de nivel
+
+Los mapas del Laboratorio se dibujan sobre una captura cenital de cada nivel, generada en Godot por el complemento `addons/duskheir_metric_maps`.
+
+- **Generación.** En el editor, *Project > Tools > Capture Metric Level Maps*. El complemento instancia cada nivel en un mundo propio, sin modificar la escena abierta y sin ejecutar la lógica de juego, y lo renderiza con una cámara ortográfica cenital. Oculta el follaje (`Trees`, `Bushes`), las partículas, el jugador, la interfaz y las luces del nivel, y las reemplaza por una iluminación neutra, de modo que todos los niveles se lean de la misma forma. También puede ejecutarse sin intervención: `Godot --path . --editor -- --capture-metric-maps [--levels=level_01,level_03]`.
+- **Límites.** Cada captura cubre las paredes invisibles del nivel (`InvisibleWalls`) y todos los objetos de métricas, con un margen de 15 m. Si un nivel necesita otros límites, se definen en `tools/metrics/level_map_settings.json` (opcional), por ejemplo `{"levels": {"level_05": {"bounds": [-140, 70, -165, 10], "hide": ["Roofs"]}}}`.
+- **Resultado.** Una imagen WebP por nivel en `maps/`, los límites y marcadores en `maps/level_maps.json` y la misma información en `js/config/level_maps.js`, que la página carga sin servidor. La imagen ubica el eje x hacia la derecha y el eje z hacia abajo, igual que los mapas del tablero. Los marcadores son los secretos (`SecretWaypoint`), el inicio de cada sección de plataformeo (`PlatformingCourse`) y los checkpoints.
+- **Control.** La tarjeta *Mapas de nivel* de la Administración indica qué proporción del tiempo de presencia y de las caídas y golpes de trampa de los datos cargados cae dentro de cada captura. Un valor menor al 100 % indica que los límites deben ampliarse.
+- **Captura.** Por defecto se muestra en escala de grises y con opacidad reducida, de modo que el color quede reservado a los datos. El selector *Captura del nivel* (En gris / Color original), presente en cada bloque de mapas, la muestra con sus colores originales; la elección se aplica a todos los mapas y se conserva entre visitas. Al imprimir, el selector no se muestra.
+- **Escalas de color.** Dos escalas de diez niveles, iguales en ambos temas. En las dos la luminosidad crece en cada nivel, de modo que el orden se lee también en escala de grises; con la simulación de Machado et al. (2009), los niveles contiguos difieren en al menos 7,2 unidades OKLab con visión normal, protanopia, deuteranopia y tritanopia.
+
+| Escala | Uso | Niveles (del mínimo al máximo) |
+|---|---|---|
+| Calor | Celdas de permanencia (E02), sobre la raíz cuadrada del tiempo relativo al máximo del nivel | `#383D6C`, `#38538E`, `#6158BC`, `#A85BA0`, `#F0426E`, `#F57548`, `#FA990B`, `#F7B770`, `#F8D90F`, `#FFE3EF` |
+| Descubrimiento | Proporción de jugadores que encontró cada secreto (E01), en la matriz y en el mapa; cada nivel abarca 10 % | `#0F304A`, `#184269`, `#055B74`, `#077381`, `#0A8C8C`, `#00A78C`, `#0CBCB8`, `#06D8BD`, `#98E7A7`, `#CBF9D3` |
+
+La captura debe repetirse después de modificar la geometría de un nivel o la ubicación de sus objetos de métricas.
+
+## Criterios de cálculo
+
+- **Unidad de análisis.** Cada sesión de juego (`session_id`) se considera un jugador. Las alarmas se evalúan sobre la población de jugadores, como proporción de jugadores que cumple una condición.
+- **Validación previa.** Se analiza un único build (por defecto, el que concentra más eventos), cada sesión debe registrar `session_started` y se excluyen las sesiones con menos de 600 s de juego activo. Los intentos que no tienen evento de cierre no ingresan en ningún denominador. Las muestras de posición duplicadas o con coordenadas inválidas se descartan y se informa la proporción de intervalos de muestreo fuera de 5 ± 1 s.
+- **Propiedades.** Talo exporta una columna por cada propiedad presente en el archivo y puede repetir un valor en columnas ajenas al evento. El tablero lee únicamente las propiedades que el diccionario de eventos (`tools/metrics/event_dictionary.json`) declara para cada evento, además del contexto común.
+- **Esquema de control.** El juego acumula el tiempo de juego activo con teclado y mouse y con joystick (sin los períodos de inactividad de más de 20 s) y envía en `session_ended` ambos tiempos (`keyboard_mouse_s`, `gamepad_s`) y el esquema predominante (`control_scheme`). Cada sesión se clasifica por ese esquema; en las sesiones de builds anteriores, que no lo miden, se usa el registrado en `session_started`, que corresponde al esquema al iniciar el juego, antes de cualquier entrada.
+- **Participantes y equipos.** Talo agrega a cada evento el sistema operativo, la resolución de la pantalla, el modo de ventana y la versión del juego (`META_*`, declaradas en `talo_meta_props` del diccionario). El juego envía en `session_started` el procesador (`cpu_name`, `cpu_cores`), la tarjeta gráfica (`gpu_name`), la memoria (`ram_gb`) y la frecuencia de actualización (`refresh_hz`). La relación de aspecto se deriva de la resolución. Estos datos describen la muestra y no intervienen en ningún indicador.
+- **Estados.** *Dentro del rango* (verde), *Alarma* (rojo), *Desvío aceptable* (celeste), *Sin datos* y *Falta referencia*. Para cada indicador se define qué lado del rango constituye una alarma y cuál un desvío aceptable, según las lecturas por encima y por debajo del rango del GDD. Todo estado se acompaña de un símbolo (▲ por encima, ▼ por debajo, ✓ dentro del rango), de modo que el color no es la única señal.
+- **Tamaño de muestra.** Los resultados calculados con menos jugadores que el mínimo configurado (cinco por defecto) conservan su color, pero se marcan como muestra insuficiente y sus alarmas como provisorias.
+- **Estadísticos.** Los cuantiles se calculan por interpolación lineal (tipo 7, equivalente a la función PERCENTIL de una planilla). Las proporciones se acompañan de un intervalo de Wilson al 95 % y las medianas de un intervalo bootstrap percentil con semilla fija, de modo que una misma exportación produce siempre el mismo resultado.
+
+## Referencias de diseño
+
+Algunos indicadores requieren valores de referencia que no provienen de la telemetría. Los secretos y los skill gates de cada nivel se relevaron de las escenas del proyecto; el nivel de desbloqueo de Dusk (`level_03`) debe confirmarse. El tiempo previsto de cada nivel, necesario para *Tiempo en el nivel* (P06), y la cantidad de celdas transitables, necesaria para que *Cobertura del nivel* (E02) deje de usar la aproximación por unión de celdas visitadas, se completan en **Referencias por nivel**.
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `index.html`, `css/dashboard.css` | Página y estilos (temas noche y día con la paleta de Fuenteki) |
+| `js/data/` | Lectura de ZIP, CSV y XLSX, y normalización de los eventos de Talo |
+| `js/engine/` | Validación de datos (`quality.js`), participantes y equipos (`participants.js`), estadísticos (`stats.js`), estados (`status.js`), indicadores (`kpis.js`) y comparación entre versiones (`compare.js`) |
+| `js/config/` | Diccionario de eventos embebido, configuración por defecto, textos de cada indicador en español e inglés y dirección de la base de datos del equipo (`shared_base.js`) |
+| `js/store/` | Versiones del conjunto de datos (IndexedDB), configuración guardada (localStorage) y copia compartida con el equipo (`shared.js`) |
+| `js/ui/` | Interfaz: estructura general (`app.js`), Administración (`admin.js`), Laboratorio (`lab.js`), Presentación (`presentation.js`), Informe (`report.js`) y componentes de gráficos sin bibliotecas externas (`charts.js`) |
+| `maps/` | Capturas cenitales de los niveles (`level_XX.webp`) y sus límites y marcadores (`level_maps.json`), generados en Godot |
+| `.gdignore` | Evita que el editor de Godot importe los archivos del tablero |
+| `sync_dictionary.py` | Copia `event_dictionary.json` a `js/config/event_dictionary.js` |
+| `tests/engine.test.js` | Prueba del motor con Node |
+
+## Mantenimiento
+
+- Después de cualquier cambio en esta carpeta, ejecutar `powershell -ExecutionPolicy Bypass -File tools/metrics/publish_dashboard.ps1` para actualizar `duskheir_metrics/` en el sitio del equipo. La ruta del sitio se toma de la variable `FUENTEKI_SITE` o del parámetro `-Site`.
+- Después de modificar `tools/metrics/event_dictionary.json`, ejecutar `python tools/metrics/dashboard/sync_dictionary.py`. La prueba del motor falla mientras ambas copias difieran.
+- La prueba del motor se ejecuta con Node 18 o posterior, sin dependencias: `node tools/metrics/dashboard/tests/engine.test.js <exportación> [<exportación> ...]`. Verifica la sincronización del diccionario y de los mapas de nivel, los estadísticos (incluido el ejemplo publicado por Newcombe, 1998) y que cada regla y parámetro tenga su texto, e imprime el informe de validación y el valor y estado de cada indicador. Con varias exportaciones las combina como el tablero; con exactamente dos imprime además la comparación de la segunda respecto de la primera.
+
+## Referencias
+
+Efron, B., & Tibshirani, R. J. (1993). *An introduction to the bootstrap*. Chapman & Hall.
+
+Machado, G. M., Oliveira, M. M., & Fernandes, L. A. F. (2009). A physiologically-based model for simulation of color vision deficiency. *IEEE Transactions on Visualization and Computer Graphics, 15*(6), 1291–1298.
+
+Newcombe, R. G. (1998). Interval estimation for the difference between independent proportions: comparison of eleven methods. *Statistics in Medicine, 17*(8), 873–890.

@@ -1,0 +1,437 @@
+{
+	"generated": "2026-12-15",
+	"levels": {
+		"level_01": {
+			"height": 1627,
+			"image": "maps/level_01.webp",
+			"markers": [
+				{
+					"id": "SW_05",
+					"kind": "secret",
+					"x": 61.7,
+					"z": 39.7
+				},
+				{
+					"id": "SW_04",
+					"kind": "secret",
+					"x": 2.0,
+					"z": 25.4
+				},
+				{
+					"id": "SW_03",
+					"kind": "secret",
+					"x": -42.9,
+					"z": 25.9
+				},
+				{
+					"id": "SW_02",
+					"kind": "secret",
+					"x": -26.1,
+					"z": -87.7
+				},
+				{
+					"id": "SW_01",
+					"kind": "secret",
+					"x": 28.8,
+					"z": -86.9
+				},
+				{
+					"id": "level_01_PC_03",
+					"kind": "section",
+					"x": -10.9,
+					"z": -105.3
+				},
+				{
+					"id": "level_01_PC_02",
+					"kind": "section",
+					"x": 19.1,
+					"z": -94.6
+				},
+				{
+					"id": "level_01_PC_01",
+					"kind": "section",
+					"x": 23.7,
+					"z": -61.2
+				},
+				{
+					"id": "CheckPoint4",
+					"kind": "checkpoint",
+					"x": 65.8,
+					"z": 19.5
+				},
+				{
+					"id": "CheckPoint3",
+					"kind": "checkpoint",
+					"x": -38.7,
+					"z": 5.1
+				},
+				{
+					"id": "CheckPoint2",
+					"kind": "checkpoint",
+					"x": -58.7,
+					"z": -87.8
+				},
+				{
+					"id": "CheckPoint",
+					"kind": "checkpoint",
+					"x": 29.4,
+					"z": -70.7
+				}
+			],
+			"pixels_per_meter": 8.0,
+			"scene": "res://scenes/gameScenes/UsableScenes/level_1_tutorial.tscn",
+			"width": 1341,
+			"x_max": 87.72,
+			"x_min": -79.91,
+			"z_max": 68.08,
+			"z_min": -135.29
+		},
+		"level_02": {
+			"height": 2443,
+			"image": "maps/level_02.webp",
+			"markers": [
+				{
+					"id": "SW_03",
+					"kind": "secret",
+					"x": 117.6,
+					"z": -135.4
+				},
+				{
+					"id": "SW_02",
+					"kind": "secret",
+					"x": 227.9,
+					"z": -81.9
+				},
+				{
+					"id": "SW_01",
+					"kind": "secret",
+					"x": 185.5,
+					"z": -120.6
+				},
+				{
+					"id": "level_02_PC_04",
+					"kind": "section",
+					"x": 103.2,
+					"z": -49.4
+				},
+				{
+					"id": "level_02_PC_03",
+					"kind": "section",
+					"x": 191.5,
+					"z": -106.2
+				},
+				{
+					"id": "level_02_PC_02",
+					"kind": "section",
+					"x": 60.7,
+					"z": 19.0
+				},
+				{
+					"id": "level_02_PC_01",
+					"kind": "section",
+					"x": 94.8,
+					"z": 52.1
+				},
+				{
+					"id": "CheckPoint8",
+					"kind": "checkpoint",
+					"x": 95.0,
+					"z": -112.7
+				},
+				{
+					"id": "CheckPoint7",
+					"kind": "checkpoint",
+					"x": -3.7,
+					"z": -100.0
+				},
+				{
+					"id": "CheckPoint6",
+					"kind": "checkpoint",
+					"x": 31.7,
+					"z": 16.5
+				},
+				{
+					"id": "CheckPoint5",
+					"kind": "checkpoint",
+					"x": 43.8,
+					"z": -148.5
+				},
+				{
+					"id": "CheckPoint4",
+					"kind": "checkpoint",
+					"x": 108.5,
+					"z": -51.0
+				},
+				{
+					"id": "CheckPoint3",
+					"kind": "checkpoint",
+					"x": 211.8,
+					"z": -94.0
+				},
+				{
+					"id": "CheckPoint2",
+					"kind": "checkpoint",
+					"x": 109.0,
+					"z": -98.9
+				},
+				{
+					"id": "CheckPoint",
+					"kind": "checkpoint",
+					"x": 77.2,
+					"z": 27.2
+				}
+			],
+			"pixels_per_meter": 8.0,
+			"scene": "res://scenes/gameScenes/UsableScenes/level_2_tutorial2.tscn",
+			"width": 2216,
+			"x_max": 248.07,
+			"x_min": -28.93,
+			"z_max": 119.98,
+			"z_min": -185.4
+		},
+		"level_03": {
+			"height": 1634,
+			"image": "maps/level_03.webp",
+			"markers": [
+				{
+					"id": "SW_07",
+					"kind": "secret",
+					"x": 64.6,
+					"z": 140.0
+				},
+				{
+					"id": "SW_06",
+					"kind": "secret",
+					"x": 58.4,
+					"z": 102.0
+				},
+				{
+					"id": "SW_05",
+					"kind": "secret",
+					"x": 6.0,
+					"z": -12.9
+				},
+				{
+					"id": "SW_04",
+					"kind": "secret",
+					"x": -89.9,
+					"z": 90.5
+				},
+				{
+					"id": "SW_03",
+					"kind": "secret",
+					"x": -120.1,
+					"z": 82.2
+				},
+				{
+					"id": "SW_02",
+					"kind": "secret",
+					"x": -144.3,
+					"z": 78.2
+				},
+				{
+					"id": "SW_01",
+					"kind": "secret",
+					"x": -135.1,
+					"z": 125.6
+				},
+				{
+					"id": "level_03_EPC_02",
+					"kind": "section",
+					"x": 17.1,
+					"z": 20.9
+				},
+				{
+					"id": "level_03_EPC_01",
+					"kind": "section",
+					"x": -102.3,
+					"z": 90.9
+				},
+				{
+					"id": "level_03_PC_04",
+					"kind": "section",
+					"x": 75.4,
+					"z": 115.8
+				},
+				{
+					"id": "level_03_PC_03",
+					"kind": "section",
+					"x": 45.2,
+					"z": 92.2
+				},
+				{
+					"id": "level_03_PC_02",
+					"kind": "section",
+					"x": -66.1,
+					"z": 129.2
+				},
+				{
+					"id": "level_03_PC_01",
+					"kind": "section",
+					"x": -203.3,
+					"z": 84.4
+				},
+				{
+					"id": "CheckPoint12",
+					"kind": "checkpoint",
+					"x": 51.6,
+					"z": 87.7
+				},
+				{
+					"id": "CheckPoint11",
+					"kind": "checkpoint",
+					"x": 9.5,
+					"z": 40.5
+				},
+				{
+					"id": "CheckPoint10",
+					"kind": "checkpoint",
+					"x": -22.9,
+					"z": 110.6
+				},
+				{
+					"id": "CheckPoint9",
+					"kind": "checkpoint",
+					"x": -66.5,
+					"z": 107.7
+				},
+				{
+					"id": "CheckPoint8",
+					"kind": "checkpoint",
+					"x": -115.6,
+					"z": 102.2
+				},
+				{
+					"id": "CheckPoint6",
+					"kind": "checkpoint",
+					"x": -169.2,
+					"z": 99.9
+				},
+				{
+					"id": "CheckPoint7",
+					"kind": "checkpoint",
+					"x": -212.3,
+					"z": 68.7
+				}
+			],
+			"pixels_per_meter": 8.0,
+			"scene": "res://scenes/gameScenes/UsableScenes/level_3_forest.tscn",
+			"width": 3030,
+			"x_max": 130.6,
+			"x_min": -248.15,
+			"z_max": 166.6,
+			"z_min": -37.65
+		},
+		"level_04": {
+			"height": 1692,
+			"image": "maps/level_04.webp",
+			"markers": [
+				{
+					"id": "SW_04",
+					"kind": "secret",
+					"x": -9.8,
+					"z": -77.9
+				},
+				{
+					"id": "SW_03",
+					"kind": "secret",
+					"x": -85.9,
+					"z": -167.2
+				},
+				{
+					"id": "SW_02",
+					"kind": "secret",
+					"x": -28.6,
+					"z": -47.2
+				},
+				{
+					"id": "SW_01",
+					"kind": "secret",
+					"x": -70.0,
+					"z": -11.0
+				},
+				{
+					"id": "level_04_EPC_01",
+					"kind": "section",
+					"x": -85.1,
+					"z": -120.7
+				},
+				{
+					"id": "CheckpointObject2",
+					"kind": "checkpoint",
+					"x": -85.5,
+					"z": -77.8
+				},
+				{
+					"id": "CheckpointObject",
+					"kind": "checkpoint",
+					"x": -53.2,
+					"z": -18.5
+				}
+			],
+			"pixels_per_meter": 8.0,
+			"scene": "res://scenes/gameScenes/UsableScenes/level_4_pre_town.tscn",
+			"width": 1148,
+			"x_max": 25.54,
+			"x_min": -117.96,
+			"z_max": 29.3,
+			"z_min": -182.2
+		},
+		"level_05": {
+			"height": 1420,
+			"image": "maps/level_05.webp",
+			"markers": [
+				{
+					"id": "SW_05",
+					"kind": "secret",
+					"x": -43.3,
+					"z": -130.3
+				},
+				{
+					"id": "SW_04",
+					"kind": "secret",
+					"x": -62.8,
+					"z": -117.4
+				},
+				{
+					"id": "SW_03",
+					"kind": "secret",
+					"x": -4.2,
+					"z": -110.6
+				},
+				{
+					"id": "SW_02",
+					"kind": "secret",
+					"x": -24.3,
+					"z": -98.8
+				},
+				{
+					"id": "SW_01",
+					"kind": "secret",
+					"x": 19.7,
+					"z": -67.9
+				},
+				{
+					"id": "CheckpointObject2",
+					"kind": "checkpoint",
+					"x": -93.3,
+					"z": -99.9
+				},
+				{
+					"id": "CheckpointObject",
+					"kind": "checkpoint",
+					"x": -76.5,
+					"z": -134.3
+				}
+			],
+			"pixels_per_meter": 8.0,
+			"scene": "res://scenes/gameScenes/UsableScenes/level_5_town.tscn",
+			"width": 1622,
+			"x_max": 68.03,
+			"x_min": -134.72,
+			"z_max": 12.95,
+			"z_min": -164.55
+		}
+	},
+	"source": "addons/duskheir_metric_maps"
+}

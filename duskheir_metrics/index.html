@@ -1,19 +1,45 @@
 <!DOCTYPE html>
-<!-- Página provisoria: reemplazar este archivo por el index.html del motor de métricas de Duskheir. -->
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Métricas de Duskheir</title>
-<style>
-body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;background:#01112d;color:#fff;font:400 18px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;text-align:center}
-h1{margin:0;font-size:clamp(32px,8vw,52px);font-weight:800;line-height:1.1}p{margin:0;color:#c9dcf5}
-a{justify-self:center;margin-top:12px;padding:12px 28px;border-radius:8px;background:#dc2f3c;color:#fff;font-weight:600;text-decoration:none}a:hover{background:#c22431}a:focus-visible{outline:3px solid #fff;outline-offset:4px}
-</style>
-</head>
-<body>
-<h1>Métricas de Duskheir</h1>
-<p>El motor de métricas todavía no está cargado.</p>
-<a href="../index.html">Volver a FuentekiLab</a>
-</body>
+<html lang="es" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Duskheir · Métricas de juego</title>
+    <meta name="description" content="Tablero de métricas de Duskheir (Fuenteki), Métricas de Videojuegos, UADE." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+  </head>
+  <body>
+    <div id="app">
+      <noscript>El tablero necesita JavaScript habilitado. / The dashboard needs JavaScript enabled.</noscript>
+    </div>
+
+    <script src="js/dh.js"></script>
+    <script src="js/data/zip.js"></script>
+    <script src="js/data/csv.js"></script>
+    <script src="js/data/xlsx.js"></script>
+    <script src="js/data/loader.js"></script>
+    <script src="js/config/event_dictionary.js"></script>
+    <script src="js/config/kpi_config.js"></script>
+    <script src="js/config/kpi_meta.js"></script>
+    <script src="js/config/level_maps.js"></script>
+    <script src="js/engine/stats.js"></script>
+    <script src="js/engine/status.js"></script>
+    <script src="js/engine/quality.js"></script>
+    <script src="js/engine/participants.js"></script>
+    <script src="js/engine/kpis.js"></script>
+    <script src="js/engine/compare.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/store/versions.js"></script>
+    <script src="js/config/shared_base.js"></script>
+    <script src="js/store/shared.js"></script>
+    <script src="js/ui/dom.js"></script>
+    <script src="js/ui/charts.js"></script>
+    <script src="js/ui/admin.js"></script>
+    <script src="js/ui/lab.js"></script>
+    <script src="js/ui/presentation.js"></script>
+    <script src="js/ui/report.js"></script>
+    <script src="js/ui/app.js"></script>
+  </body>
 </html>
