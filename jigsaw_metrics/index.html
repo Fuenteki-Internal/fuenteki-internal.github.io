@@ -113,7 +113,18 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
   <ol id="cal"></ol>
 </div></section>
 <div id="tip" role="tooltip"></div>
+<style>
+#comp{border:0;border-radius:18px;padding:26px;width:min(460px,calc(100vw - 32px));background:var(--pieza);color:var(--ink)}#comp::backdrop{background:#01112db3}
+#comp h2{font-size:24px;margin-bottom:10px}#comp label{display:grid;gap:4px;font-weight:700;margin:16px 0 8px}#comp input{width:100%}#comp .fil{margin-top:12px}#compE{min-height:24px;color:var(--err);font-weight:700}
+</style>
+<dialog id="comp" aria-labelledby="compT"><form id="compF">
+  <h2 id="compT">Compartir con el equipo</h2><p id="compD"></p>
+  <label>Contraseña del equipo <input type="password" id="compC" autocomplete="current-password" required></label>
+  <p id="compE" role="alert"></p>
+  <div class="fil"><button class="prin" id="compS">Compartir</button><button type="button" id="compN">No compartir</button></div>
+</form></dialog>
 
+<script src="config.js"></script>
 <script src="motor.js"></script>
 <script src="graficos.js"></script>
 <script src="kpis.js"></script>
@@ -239,7 +250,7 @@ function calidad(){const c=md.cal,fue=md.svc.filter(s=>!s.entra);
 
 /* ---------- ciclo ---------- */
 function recalcular(){G.S.cortes=act;G.S.nom=md.nomMem;res=Motor.calcular(md,filtro,act,actS)}
-function pintar(){G.S.C=oscuro()?G.PAL.noche:G.PAL.claro;if(!md)return;recalcular();const R=res.resumen,der=res.N.map(n=>({id:n.id,c:n.I.filter(x=>x.falla).length})).sort((a,b)=>b.c-a.c),T=der.reduce((a,x)=>a+x.c,0);
+function pintar(){G.S.C=oscuro()?G.PAL.noche:G.PAL.claro;if(!md)return;recalcular();clearTimeout(tS);tS=setTimeout(guardarSesion,200);const R=res.resumen,der=res.N.map(n=>({id:n.id,c:n.I.filter(x=>x.falla).length})).sort((a,b)=>b.c-a.c),T=der.reduce((a,x)=>a+x.c,0);
   $('hallazgo').textContent=`${R.jugadores} jugadores, ${R.intentos} intentos y ${T} derrotas.`+(T>3&&der.length>3?` ${der[0].id} y ${der[1].id} concentran el ${f((der[0].c+der[1].c)/T*100,0)}%.`:'');
   $('limpiar').hidden=!Object.values(filtro).some(Boolean);
   if(vista==='resumen')tablero();KPI.filter(d=>CATEGORIAS[d.c].h===vista).forEach(d=>{document.querySelectorAll(`#r-${d.id} [data-ico]`).forEach(e=>e.innerHTML=ico(e.dataset.ico));regla(d);estadoP(d);derecha(d)})}
@@ -274,8 +285,41 @@ function opciones(conserva){const ant=conserva?{...filtro}:{};$('fS').innerHTML=
 function rehacer(conserva){md=Motor.construir(recs,{dedup:$('oD').checked,slam:$('oS').checked,corte:+$('oC').value||30,pausa:+$('oP').value||5,vidaMax:+$('oV').value||120,fecha:$('qF').value,desde:$('qD').value?Date.parse($('qD').value+':00-03:00'):-Infinity,hasta:$('qH').value?Date.parse($('qH').value+':59-03:00'):Infinity,servicios:$('qS').value.split(','),soloActivos:$('qA').checked});opciones(conserva);calidad();contexto();$('qN').textContent=`Con este criterio cuentan ${md.jugadores.length} jugadores.`;todos()}
 const nota=t=>$('estado').textContent=t;
 let archivo='';function listo(n){archivo=n;contexto()}
-function contexto(){if(!archivo)return;const c=md.cal;nota(c.usados?`${archivo}: cuentan ${f(c.usados,0)} de ${f(recs.length,0)} eventos, del ${hora(c.tMin)} al ${hora(c.tMax)} (hora de Argentina). El CSV se procesa en tu navegador y no se sube a ningún lado.`:`${archivo}: ningún jugador cumple las fechas y servicios elegidos. Revisá las fechas de arriba o “Quiénes cuentan” en Ajustes y datos.`)}
-async function abrir(file){nota(`Leyendo ${file.name} (${f(file.size/1048576)} MB)…`);await new Promise(r=>setTimeout(r,30));const antes=[recs,inf];try{const x=Motor.leerCSV(await file.text());if(!x.recs.length)throw new Error('El archivo no tiene eventos.');if(!x.recs.some(r=>r.a.level_id!=null))throw new Error('Los eventos de este archivo no traen level_id: es el formato anterior y no alcanza para los KPI.');recs=x.recs;inf=x.info;rehacer();listo(file.name)}catch(e){[recs,inf]=antes;nota('No se pudo usar el archivo. '+e.message)}}
+function contexto(){if(!archivo)return;const c=md.cal;nota(c.usados?`${archivo}: cuentan ${f(c.usados,0)} de ${f(recs.length,0)} eventos, del ${hora(c.tMin)} al ${hora(c.tMax)} (hora de Argentina). ${guardadoCSV}`:`${archivo}: ningún jugador cumple las fechas y servicios elegidos. Revisá las fechas de arriba o “Quiénes cuentan” en Ajustes y datos.`)}
+/* ---------- último CSV: queda guardado en el navegador (IndexedDB) junto con lo elegido en la página ---------- */
+const LLAVE_S='jigsaw-jab-sesion',CRIT=['qF','qD','qH','qS','oC','oP','oV'],CHK=['qA','oD','oS'];
+const almacen=(modo,fn)=>new Promise((ok,mal)=>{const a=indexedDB.open('jigsaw-jab-laboratorio',1);a.onupgradeneeded=()=>a.result.createObjectStore('csv');a.onerror=()=>mal(a.error);a.onsuccess=()=>{const d=a.result,t=d.transaction('csv',modo),q=fn(t.objectStore('csv'));t.oncomplete=()=>{d.close();ok(q.result)};t.onabort=t.onerror=()=>{d.close();mal(t.error)}}});
+let turno=0,tS,guardadoCSV='';
+/* ---------- base del equipo: cada carga es una versión nueva y "ultimo" apunta a la vigente ---------- */
+const URLB=(typeof BASE_COMPARTIDA==='string'?BASE_COMPARTIDA:'').trim().replace(/\/+$/,''),PARTE=8e6;
+const pedir=async(ruta,o={},ms=20000)=>{const q=await fetch(`${URLB}/jigsaw${ruta}.json${o.method?'?print=silent':''}`,{cache:'no-store',...o,signal:AbortSignal.timeout(ms)});if(!q.ok){const e=new Error('La base respondió '+q.status);e.estado=q.status;throw e}return o.method?null:q.json()};
+const aTexto=async b=>{const z=await new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob(),u=await new Promise((ok,mal)=>{const l=new FileReader();l.onload=()=>ok(l.result);l.onerror=()=>mal(l.error);l.readAsDataURL(z)});return u.slice(u.indexOf(',')+1)};
+const deTexto=async t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()};
+async function publicar(file,clave){const t=await aTexto(file),ult=await pedir('/ultimo'),id='v'+Math.max(Date.now(),ult?+ult.slice(1)+1:0),info={nombre:file.name,fecha:Date.now(),criterio:criterio()},datos=[];for(let i=0;i<t.length;i+=PARTE)datos.push(t.slice(i,i+PARTE));
+  await pedir('',{method:'PATCH',body:JSON.stringify({[`versiones/${id}`]:{clave,info,datos},ultimo:id})},180000);return{id,...info}}
+const criterio=()=>Object.fromEntries([...CRIT.map(i=>[i,$(i).value]),...CHK.map(i=>[i,$(i).checked])]);
+const ponerCriterio=c=>{for(const i of CRIT)if(typeof c?.[i]==='string')$(i).value=c[i];for(const i of CHK)if(typeof c?.[i]==='boolean')$(i).checked=c[i]};
+function guardarSesion(){clearTimeout(tS);if(!md)return;const o={filtro,cortes:act,sup:actS,tipos,crit:criterio()};try{localStorage.setItem(LLAVE_S,JSON.stringify(o))}catch(e){}}
+function leerSesion(){try{const o=JSON.parse(localStorage.getItem(LLAVE_S));if(!o)return;act=aplicar(o);actS=supOk(o.sup);for(const k in o.tipos||{})if(KP[k]?.tipos.some(t=>t.id===o.tipos[k]))tipos[k]=o.tipos[k];ponerCriterio(o.crit);filtro=o.filtro||{}}catch(e){}}
+const cuando=t=>new Date(t).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short',hour12:false,timeZone:'America/Argentina/Buenos_Aires'});
+const delEquipo=t=>`Datos del equipo, compartidos el ${cuando(t)}.`,local=t=>`Último CSV, guardado en este navegador el ${cuando(t)}.`;
+async function restaurar(){const n=turno;let g,id,red=true;try{g=await almacen('readonly',s=>s.get('ultimo'))}catch(e){}
+  if(URLB){nota('Buscando los últimos datos del equipo…');try{id=await pedir('/ultimo')}catch(e){red=false}
+    if(n!==turno)return;
+    if(id&&g?.id!==id)try{const i=await pedir(`/versiones/${id}/info`);nota(`Descargando ${i.nombre}…`);const d=await pedir(`/versiones/${id}/datos`,{},180000),b=await deTexto(d.join(''));if(n!==turno)return;
+      leerSesion();ponerCriterio(i.criterio);filtro={};if(await abrir(new File([b],i.nombre),delEquipo(i.fecha)))almacen('readwrite',s=>s.put({id,nombre:i.nombre,fecha:i.fecha,datos:b},'ultimo')).catch(()=>{});return}catch(e){if(n!==turno)return;red=false}}
+  if(n!==turno)return;if(!g){nota(!red?'No se pudo conectar con la base del equipo. Recargá la página para reintentar o cargá un CSV.':URLB?'Todavía nadie compartió datos. Cargá el CSV de eventos de Talo para empezar.':'Cargá el CSV de eventos de Talo para empezar. Queda guardado en este navegador y no se sube a ningún lado.');return}
+  leerSesion();await abrir(new File([g.datos],g.nombre),!red?`Sin conexión con la base del equipo: puede haber datos más nuevos. Esta copia es del ${cuando(g.fecha)}.`:g.id?delEquipo(g.fecha):local(g.fecha))}
+async function abrir(file,origen){const n=++turno;if($('comp').open)$('comp').close();nota(`Leyendo ${file.name} (${f(file.size/1048576)} MB)…`);await new Promise(r=>setTimeout(r,30));const antes=[recs,inf];try{const x=Motor.leerCSV(await file.text());if(n!==turno)return;if(!x.recs.length)throw new Error('El archivo no tiene eventos.');if(!x.recs.some(r=>r.a.level_id!=null))throw new Error('Los eventos de este archivo no traen level_id: es el formato anterior y no alcanza para los KPI.');recs=x.recs;inf=x.info;rehacer(!!origen);guardadoCSV=origen||'';listo(file.name)}catch(e){if(n!==turno)return;[recs,inf]=antes;nota('No se pudo usar el archivo. '+e.message);return}
+  guardarSesion();if(origen){if(KP[location.hash.slice(1)])ir();return true}
+  if(URLB){compartir(file,n);return}
+  const t=Date.now();try{await almacen('readwrite',s=>s.put({nombre:file.name,fecha:t,datos:file},'ultimo'));if(n!==turno)return;guardadoCSV=local(t);navigator.storage?.persist?.().catch(()=>{})}catch(e){if(n!==turno)return;guardadoCSV='No se pudo guardar el CSV en este navegador: al volver a entrar vas a tener que cargarlo de nuevo.'}contexto()}
+function compartir(file,n){const D=$('comp'),S=$('compS');let hecho=false,ocupado=false;$('compD').textContent=`${file.name} reemplaza los datos que ve todo el equipo al entrar.`;$('compE').textContent='';$('compC').value='';guardadoCSV='Vista previa: todavía no se compartió.';contexto();
+  $('compN').onclick=()=>D.close();D.oncancel=e=>{if(ocupado)e.preventDefault()};D.onclose=()=>{if(hecho||n!==turno)return;guardadoCSV='Solo lo ves vos: no se compartió. Al recargar vuelven los datos del equipo.';contexto()};
+  $('compF').onsubmit=async e=>{e.preventDefault();if(ocupado)return;ocupado=true;S.disabled=$('compN').disabled=true;S.textContent='Compartiendo…';$('compE').textContent='';
+    try{const i=await publicar(file,$('compC').value);hecho=true;almacen('readwrite',s=>s.put({id:i.id,nombre:i.nombre,fecha:i.fecha,datos:file},'ultimo')).catch(()=>{});if(n===turno){guardadoCSV=delEquipo(i.fecha);contexto()}D.close()}
+    catch(x){$('compE').textContent=x.estado===401?'La contraseña no es correcta.':x.estado?'La base no aceptó los datos. '+x.message+'.':'No se pudo conectar con la base. Probá de nuevo.'}
+    ocupado=false;S.disabled=$('compN').disabled=false;S.textContent='Compartir';if(!hecho)$('compC').select()};D.showModal()}
 $('archivo').addEventListener('change',e=>{const a=e.target.files[0];if(a)abrir(a);e.target.value=''});
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('arrastra')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('arrastra')});
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('arrastra');const a=e.dataTransfer.files[0];if(a)abrir(a)});
@@ -342,8 +386,7 @@ addEventListener('pointermove',mostrar);addEventListener('pointerdown',mostrar);
 let an=0,tm;const roTam=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===an)return;an=w;clearTimeout(tm);tm=setTimeout(pintar,60)});roTam.observe(document.body);
 const moTema=new MutationObserver(pintar);moTema.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',pintar);
 KPI.forEach(panel);ir();
-const usar=j=>{const D=j[0];if(recs.length)return;inf={reparadas:D.reparadas};recs=j.slice(1).map(([a,s,p,t,du,M,L,A,x])=>{const o=x||{};if(M!=null){o.memory_id=String(M);o.level_id=String(L);o.level_attempt=String(A)}return{n:D.nombres[a],s:D.servicios[s],p:'Windows_'+p,t:t*1000,u:t*1000+du*1000,a:o}});rehacer();listo(D.archivo||'events-1.csv');if(KP[location.hash.slice(1)])ir()};
-nota('Cargá el CSV de eventos de Talo para empezar. El archivo se procesa en tu navegador y no se sube a ningún lado.');
+addEventListener('pagehide',guardarSesion);restaurar();
 }
 </script>
 </body>
