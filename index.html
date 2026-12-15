@@ -1,224 +1,48 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
-
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>Fuenteki Studio — Documentation Hub</title>
-
-  <link rel="stylesheet" href="./assets/css/global.css" />
-  <link rel="stylesheet" href="./assets/css/index.css" />
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FuentekiLab</title>
+<meta name="description" content="Laboratorios de métricas de los juegos de Fuenteki Studio.">
+<meta name="theme-color" content="#01112d">
+<link rel="icon" href="https://www.fuenteki.com/images/fuenteki.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:#01112d;color:#fff;font:400 16px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;width:100%;max-width:840px;margin:auto}
+.logo{display:block;width:min(192px,44vw);aspect-ratio:1;object-fit:contain}
+h1{margin:16px 0 40px;font-size:clamp(40px,9vw,64px);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.juegos{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,24px);width:100%}
+.juegos a{display:flex;align-items:center;justify-content:center;min-height:clamp(96px,20vw,148px);padding:16px 10px;border-radius:8px;color:#fff;text-decoration:none;font-size:clamp(22px,5vw,36px);font-weight:700;line-height:1.15;box-shadow:0 10px 15px -3px #0006;transition:transform .15s,background-color .15s}
+.duskheir{background:#dc2f3c}.duskheir:hover{background:#c22431}
+.jigsaw{background:#2b6cc4}.jigsaw:hover{background:#225aa6}
+.juegos a:hover{transform:scale(1.03)}
+a:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:8px}
+footer{padding:28px 20px;background:#0a1c3d}
+h2{margin:0 0 8px;font-size:18px;font-weight:700}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px}
+footer a{display:inline-block;padding:10px 0;color:#c9dcf5;text-underline-offset:4px}footer a:hover{color:#fff}
+@media (prefers-reduced-motion:reduce){.juegos a{transition:none}.juegos a:hover{transform:none}}
+</style>
 </head>
-
 <body>
-
-  <!-- NAVBAR -->
-  <header class="topbar">
-
-    <div class="topbar-brand">
-      Fuenteki Studio
-    </div>
-
-    <nav class="topbar-nav">
-
-      <a href="#projects">Projects</a>
-      <a href="#resources">Resources</a>
-      <a href="#shared-docs">Documentation</a>
-
-    </nav>
-
-  </header>
-
-  <!-- HERO -->
-  <section class="main-hero">
-
-    <div class="hero-content">
-
-      <span class="hero-tag">
-        INTERNAL ENGINEERING PORTAL
-      </span>
-
-      <h1>
-        Documentation Repository
-      </h1>
-
-      <p>
-        Centralized technical documentation for gameplay systems,
-        architecture standards, production pipelines and internal tools.
-      </p>
-
-      <div class="hero-badges">
-
-        <span class="badge">GitHub Pages</span>
-        <span class="badge">Static Frontend</span>
-        <span class="badge">Engineering Wiki</span>
-        <span class="badge accent">Internal v1.1.2</span>
-
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- ACTIVE PROJECTS -->
-  <section
-    class="section-container"
-    id="projects"
-  >
-
-    <div class="section-title">
-
-      <div>
-        <span class="section-kicker">
-          ACTIVE REPOSITORIES
-        </span>
-
-        <h2>
-          Current Projects
-        </h2>
-      </div>
-
-      <span class="section-meta">
-        01 Active Project
-      </span>
-
-    </div>
-
-    <div class="project-grid">
-
-      <!-- DUSKHEIR -->
-      <a
-        class="project-capsule"
-        href="./projects/duskheir/duskheirIndex.html"
-      >
-
-        <div class="project-top">
-
-          <span class="project-state active">
-            ACTIVE
-          </span>
-
-          <span class="project-version">
-            v1.1.1
-          </span>
-
-        </div>
-
-        <h3>DuskHeir</h3>
-
-        <p>
-          3D combat-focused action game developed in Godot 4.6.
-          Includes gameplay systems, architecture standards,
-          state machines and combat pipelines.
-        </p>
-
-        <div class="project-tags">
-
-          <span>Godot</span>
-          <span>GDScript</span>
-          <span>Gameplay</span>
-          <span>Architecture</span>
-
-        </div>
-
-        <div class="project-footer">
-
-          <span>
-            Open Repository
-          </span>
-
-          <span class="arrow">
-            →
-          </span>
-
-        </div>
-
-      </a>
-
-      <!-- EMPTY SLOT -->
-      <div class="project-capsule placeholder">
-
-        <div class="placeholder-icon">
-          +
-        </div>
-
-        <h3>Future Repository</h3>
-
-        <p>
-          Reserved slot for upcoming project documentation.
-        </p>
-
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- RESOURCES -->
-  <section
-    class="section-container"
-    id="resources"
-  >
-
-    <div class="section-title">
-
-      <div>
-
-        <span class="section-kicker">
-          ENGINEERING
-        </span>
-
-        <h2>
-          Shared Resources
-        </h2>
-
-      </div>
-
-    </div>
-
-    <div class="resource-grid">
-
-      <div class="resource-card">
-        <h3>Architecture Standards</h3>
-        <p>
-          Shared engineering patterns and project conventions.
-        </p>
-      </div>
-
-      <div class="resource-card">
-        <h3>Production Pipelines</h3>
-        <p>
-          Workflow references for development and content production.
-        </p>
-      </div>
-
-      <div class="resource-card">
-        <h3>Gameplay Conventions</h3>
-        <p>
-          Shared gameplay architecture and implementation standards.
-        </p>
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="footer">
-
-    <div>
-      Fuenteki Studio Internal Documentation
-    </div>
-
-    <div class="footer-right">
-      GitHub Pages Deployment
-    </div>
-
-  </footer>
-
-  <script src="./assets/js/index.js"></script>
-
+<main>
+  <img class="logo" src="https://www.fuenteki.com/images/fuenteki.png" alt="Logo de Fuenteki Studio" width="192" height="192">
+  <h1>FuentekiLab</h1>
+  <nav class="juegos" aria-label="Laboratorios de métricas">
+    <a class="duskheir" href="./duskheir_metrics/index.html">Duskheir</a>
+    <a class="jigsaw" href="./jigsaw_metrics/index.html">Jigsaw Jab</a>
+  </nav>
+</main>
+<footer>
+  <h2>Contacto de Fuenteki Studio</h2>
+  <ul>
+    <li><a href="https://www.fuenteki.com/#contact">Formulario de contacto</a></li>
+    <li><a href="https://www.linkedin.com/company/fuenteki/">LinkedIn</a></li>
+    <li><a href="https://instagram.com/fuenteki">Instagram</a></li>
+    <li><a href="https://www.youtube.com/@Fuenteki">YouTube</a></li>
+  </ul>
+</footer>
 </body>
 </html>
