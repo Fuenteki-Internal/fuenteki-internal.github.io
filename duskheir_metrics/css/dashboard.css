@@ -1378,6 +1378,38 @@ tr.row-changed td:first-child {
   stroke-width: 2;
 }
 
+.svg-spawn-bg {
+  fill: var(--surface);
+}
+
+.svg-spawn-ring {
+  fill: none;
+  stroke: #ffd23f;
+  stroke-width: 2.5;
+}
+
+.svg-level-end path {
+  fill: #ffffff;
+  stroke: #17123b;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.svg-level-end circle {
+  fill: #17123b;
+  stroke: #ffffff;
+  stroke-width: 1.2;
+}
+
+.legend-face {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #ffd23f;
+  background: var(--surface);
+  object-fit: cover;
+}
+
 /* Lab */
 .subtabs {
   display: flex;

@@ -9,7 +9,7 @@
     "generated": "2026-12-15",
     "levels": {
       "level_01": {
-        "height": 1627,
+        "height": 1627.0,
         "image": "maps/level_01.webp",
         "markers": [
           {
@@ -83,18 +83,30 @@
             "kind": "checkpoint",
             "x": 29.4,
             "z": -70.7
+          },
+          {
+            "id": "end",
+            "kind": "end",
+            "x": 69.5,
+            "z": -33.5
+          },
+          {
+            "id": "spawn",
+            "kind": "spawn",
+            "x": 1.2,
+            "z": -2.1
           }
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_1_tutorial.tscn",
-        "width": 1341,
+        "width": 1341.0,
         "x_max": 87.72,
         "x_min": -79.91,
         "z_max": 68.08,
         "z_min": -135.29
       },
       "level_02": {
-        "height": 2443,
+        "height": 2443.0,
         "image": "maps/level_02.webp",
         "markers": [
           {
@@ -186,18 +198,30 @@
             "kind": "checkpoint",
             "x": 77.2,
             "z": 27.2
+          },
+          {
+            "id": "end",
+            "kind": "end",
+            "x": 141.4,
+            "z": -159.4
+          },
+          {
+            "id": "spawn",
+            "kind": "spawn",
+            "x": 100.2,
+            "z": 95.0
           }
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_2_tutorial2.tscn",
-        "width": 2216,
+        "width": 2216.0,
         "x_max": 248.07,
         "x_min": -28.93,
         "z_max": 119.98,
         "z_min": -185.4
       },
       "level_03": {
-        "height": 1634,
+        "height": 1634.0,
         "image": "maps/level_03.webp",
         "markers": [
           {
@@ -319,18 +343,30 @@
             "kind": "checkpoint",
             "x": -212.3,
             "z": 68.7
+          },
+          {
+            "id": "end",
+            "kind": "end",
+            "x": 113.5,
+            "z": 77.2
+          },
+          {
+            "id": "spawn",
+            "kind": "spawn",
+            "x": -204.2,
+            "z": 27.2
           }
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_3_forest.tscn",
-        "width": 3030,
+        "width": 3030.0,
         "x_max": 130.6,
         "x_min": -248.15,
         "z_max": 166.6,
         "z_min": -37.65
       },
       "level_04": {
-        "height": 1692,
+        "height": 1692.0,
         "image": "maps/level_04.webp",
         "markers": [
           {
@@ -374,18 +410,30 @@
             "kind": "checkpoint",
             "x": -53.2,
             "z": -18.5
+          },
+          {
+            "id": "end",
+            "kind": "end",
+            "x": 6.0,
+            "z": -118.3
+          },
+          {
+            "id": "spawn",
+            "kind": "spawn",
+            "x": -2.2,
+            "z": 10.8
           }
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_4_pre_town.tscn",
-        "width": 1148,
+        "width": 1148.0,
         "x_max": 25.54,
         "x_min": -117.96,
         "z_max": 29.3,
         "z_min": -182.2
       },
       "level_05": {
-        "height": 1420,
+        "height": 1420.0,
         "image": "maps/level_05.webp",
         "markers": [
           {
@@ -419,6 +467,12 @@
             "z": -67.9
           },
           {
+            "id": "end",
+            "kind": "end",
+            "x": -134.3,
+            "z": -137.0
+          },
+          {
             "id": "CheckpointObject2",
             "kind": "checkpoint",
             "x": -93.3,
@@ -429,17 +483,24 @@
             "kind": "checkpoint",
             "x": -76.5,
             "z": -134.3
+          },
+          {
+            "id": "spawn",
+            "kind": "spawn",
+            "x": 28.6,
+            "z": -23.2
           }
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_5_town.tscn",
-        "width": 1622,
+        "width": 1622.0,
         "x_max": 68.03,
         "x_min": -134.72,
         "z_max": 12.95,
         "z_min": -164.55
       }
     },
+    "player_icon": "maps/rem_face.png",
     "source": "addons/duskheir_metric_maps"
   };
 })(typeof window !== 'undefined' ? window : globalThis);

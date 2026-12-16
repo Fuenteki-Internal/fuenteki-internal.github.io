@@ -616,12 +616,45 @@
     return 'M' + (x - r * 0.8) + ',' + (y - r * 0.8) + 'H' + (x + r * 0.8) + 'V' + (y + r * 0.8) + 'H' + (x - r * 0.8) + 'Z';
   }
 
+  // Where Rem appears and where the level ends, drawn on every map that has a capture.
+  const LEVEL_MARKS = ['spawn', 'end'];
+  let faceClipId = 0;
+
+  function playerIcon() {
+    return (DH.levelMaps && DH.levelMaps.player_icon) || '';
+  }
+
+  /** Flag planted at (x, y): pole and pennant above the point. */
+  function flagPath(x, y, size) {
+    const top = y - size;
+    return 'M' + x + ',' + y + 'V' + top + 'L' + (x + size * 0.75) + ',' + (top + size * 0.25) + 'L' + x + ',' + (top + size * 0.5);
+  }
+
+  /** Spawn: Rem's face in a ringed circle. End: a flag. */
+  function levelMark(kind, x, y) {
+    if (kind === 'end') return s('g', { class: 'svg-level-end' }, s('circle', { cx: x, cy: y, r: 2.5 }), s('path', { d: flagPath(x, y, 18) }));
+    const r = 12;
+    const icon = playerIcon();
+    const id = 'dh-face-' + ++faceClipId;
+    return s(
+      'g',
+      { class: 'svg-spawn' },
+      icon ? s('defs', null, s('clipPath', { id }, s('circle', { cx: x, cy: y, r }))) : null,
+      s('circle', { cx: x, cy: y, r, class: 'svg-spawn-bg' }),
+      icon ? s('image', { href: icon, x: x - r, y: y - r, width: r * 2, height: r * 2, 'clip-path': 'url(#' + id + ')', preserveAspectRatio: 'xMidYMid slice' }) : null,
+      s('circle', { cx: x, cy: y, r, class: 'svg-spawn-ring' })
+    );
+  }
+
   function markerLegend(kinds) {
     return h(
       'ul',
       { class: 'viz-legend' },
       kinds.map((k) => {
-        const icon = s('svg', { width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' }, s('path', { d: markerPath(MARKER_SHAPES[k.key] || 'square', 6, 6, 5), class: 'svg-marker' }));
+        let icon;
+        if (k.key === 'spawn' && playerIcon()) icon = h('img', { src: playerIcon(), class: 'legend-face', alt: '' });
+        else if (k.key === 'spawn' || k.key === 'end') icon = s('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true' }, k.key === 'end' ? s('g', { class: 'svg-level-end' }, s('path', { d: flagPath(4, 15, 13) })) : s('circle', { cx: 8, cy: 8, r: 6, class: 'svg-spawn-ring' }));
+        else icon = s('svg', { width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' }, s('path', { d: markerPath(MARKER_SHAPES[k.key] || 'square', 6, 6, 5), class: 'svg-marker' }));
         return h('li', null, icon, k.label);
       })
     );
@@ -636,6 +669,7 @@
    *         map: { image, x_min, x_max, z_min, z_max }, markers: [{ kind, id, x, z, value, tip }],
    *         markerKinds: [{ key, label }], markerFormat, format, legendLabel, label }
    * A marker with a value is filled with the sequential colour of value / 100.
+   * The spawn of Rem and the end of the level are taken from the map and always drawn.
    */
   function cellMap(opts) {
     const cells = (opts.cells || []).map((c) => {
@@ -643,8 +677,10 @@
       return { i, j, value: c.seconds };
     });
     const points = opts.points || [];
-    const markers = opts.markers || [];
+    const markers = (opts.markers || []).filter((p) => !LEVEL_MARKS.includes(p.kind));
     const map = opts.map || null;
+    const levelMarks = map && map.markers ? LEVEL_MARKS.map((k) => map.markers.find((p) => p.kind === k)).filter(Boolean) : [];
+    const levelMarkLabel = (kind) => DH.i18n.t('lab.marker.' + kind);
     if (!cells.length && !points.length && !map) return h('p', { class: 'muted' }, DH.i18n.t('viz.noData'));
     const m = opts.cellM;
     let xmin;
@@ -696,10 +732,15 @@
         bindTip(dot, [{ value: (opts.kinds[idx] || { label: p.kind }).label, label: 'x ' + DH.i18n.number(p.x, 1) + ' · z ' + DH.i18n.number(p.z, 1), color: seriesColor(Math.max(0, idx) + 1) }]);
         svg.appendChild(dot);
       }
+      for (const p of levelMarks) {
+        const mark = levelMark(p.kind, sx(p.x), sz(p.z));
+        bindTip(mark, [{ value: levelMarkLabel(p.kind), label: 'x ' + DH.i18n.number(p.x, 1) + ' · z ' + DH.i18n.number(p.z, 1) }]);
+        svg.appendChild(mark);
+      }
       return svg;
     };
     const kinds = opts.kinds && points.length ? legend(opts.kinds.map((kk, i) => ({ label: kk.label, color: seriesColor(i + 1), shape: 'dot' }))) : null;
-    const usedKinds = (opts.markerKinds || []).filter((kk) => markers.some((p) => p.kind === kk.key));
+    const usedKinds = (opts.markerKinds || []).filter((kk) => markers.some((p) => p.kind === kk.key)).concat(levelMarks.map((p) => ({ key: p.kind, label: levelMarkLabel(p.kind) })));
     return h(
       'div',
       { class: 'viz' },
