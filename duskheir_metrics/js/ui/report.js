@@ -532,7 +532,6 @@
         'ul',
         { class: 'ref-list rep-refs' },
         h('li', null, 'Efron, B., & Tibshirani, R. J. (1993). ', h('em', null, 'An introduction to the bootstrap'), '. Chapman & Hall.'),
-        h('li', null, t('pres.refs.gdd')),
         h('li', null, 'Newcombe, R. G. (1998). Interval estimation for the difference between independent proportions: comparison of eleven methods. ', h('em', null, 'Statistics in Medicine, 17'), '(8), 873–890.'),
         h('li', null, t('pres.refs.talo'))
       )

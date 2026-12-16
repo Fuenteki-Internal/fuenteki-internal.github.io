@@ -1,7 +1,7 @@
 /*
  * Lab section: every KPI with several views (distribution, breakdown by encounter, level,
  * section or player, matrices and maps), grouped in tabs by design pillar, plus the
- * participants and alarm tabs. Each KPI shows a reading in words and the editor of its
+ * alarm tab. Each KPI shows a reading in words and the editor of its
  * range and alarms. The overview of all KPIs is the Dashboard section.
  */
 (function (root) {
@@ -10,9 +10,9 @@
   const { h } = DH.dom;
   const V = DH.viz;
 
-  const TABS = ['participants', 'combat', 'exploration', 'platforming', 'progression', 'alarms'];
+  const TABS = ['combat', 'exploration', 'platforming', 'progression', 'alarms'];
   // Tabs that are not a design pillar.
-  const OWN_TABS = ['participants', 'alarms'];
+  const OWN_TABS = ['alarms'];
   const DEFAULT_TAB = 'combat';
   // KPIs whose range and alarm editor is open; kept across renders.
   const openSettings = new Set();
@@ -486,53 +486,6 @@
   }
   // endregion
 
-  // region Participants
-  /**
-   * Bar list of one participants dimension: sessions per value, with the share of the
-   * sample. Returns null when no session has the value.
-   */
-  function participantBlock(summary, key, opts) {
-    const d = summary.dims.find((x) => x.key === key);
-    if (!d || !d.available) return null;
-    const o = opts || {};
-    const items = d.values.map((v) => ({ label: DH.dom.segmentLabel(key, v.value), sub: o.sub ? o.sub(v) : pct(v.share), value: v.count }));
-    const unknown = summary.n - d.known;
-    const caption = [o.caption || t('part.cap.' + key), unknown ? t('part.unknown', { n: num(unknown, 0) }) : ''].filter(Boolean).join(' ');
-    return V.block(
-      t('part.dim.' + key),
-      caption,
-      V.barList({ items, format: (v) => num(v, 0), domain: [0, Math.max(1, summary.n)], integer: true }),
-      table([t('part.col.value'), t('part.col.sessions'), t('part.col.share')], d.values.map((v) => [DH.dom.segmentLabel(key, v.value), v.count, pct(v.share)]))
-    );
-  }
-
-  /** Minutes of active play with each control scheme, over the sessions that time them. */
-  function schemeMinutesBlock(summary) {
-    const m = summary.minutes;
-    if (!m.timed) return null;
-    const items = ['keyboard_mouse', 'gamepad'].map((k) => ({ label: DH.dom.segmentLabel('controlScheme', k), value: m[k] }));
-    const total = m.keyboard_mouse + m.gamepad;
-    return V.block(
-      t('part.dim.schemeMinutes'),
-      t('part.cap.schemeMinutes', { timed: num(m.timed, 0), n: num(summary.n, 0) }),
-      V.barList({ items, format: (v) => num(v, 0) + ' min', domain: [0, Math.max(1, ...items.map((x) => x.value))] }),
-      table([t('filters.control_scheme'), t('part.col.minutes'), t('part.col.timeShare')], items.map((x) => [x.label, num(x.value, 1), pct(total ? (x.value / total) * 100 : null)]))
-    );
-  }
-
-  function participantsTab(state) {
-    const summary = DH.participants.summarize(state.dataset.included);
-    const hardware = summary.dims.filter((d) => d.group === 'hardware');
-    const blocks = (keys) => keys.map((k) => participantBlock(summary, k)).filter(Boolean);
-    const section = (title, lead, children) => h('section', { class: 'card card-wide' }, h('h2', null, title), lead ? h('p', { class: 'lead' }, lead) : null, children.length ? h('div', { class: 'viz-grid' }, children) : null);
-    return [
-      h('section', { class: 'card card-wide' }, h('h2', null, t('part.title')), h('p', { class: 'lead' }, t('part.body', { n: num(summary.n, 0) }))),
-      section(t('part.group.play'), t('part.group.play.lead'), [participantBlock(summary, 'controlScheme', { caption: summary.minutes.timed ? t('part.cap.controlScheme') : t('part.cap.controlSchemeStart') }), schemeMinutesBlock(summary)].concat(blocks(['experienceGroup'])).filter(Boolean)),
-      section(t('part.group.screen'), t('part.group.screen.lead'), blocks(['os', 'resolution', 'aspect', 'windowMode', 'gameVersion'])),
-      section(t('part.group.hardware'), hardware.some((d) => d.available) ? t('part.group.hardware.lead') : t('part.group.hardware.none'), blocks(['cpu', 'cpuCores', 'gpu', 'ram', 'refreshHz'])),
-    ];
-  }
-  // endregion
 
   function render(state) {
     const main = h('main', { class: 'page lab' });
@@ -554,8 +507,7 @@
     if (notice) main.appendChild(notice);
     const grid = h('div', { class: 'grid', role: 'tabpanel' });
     let content;
-    if (tab === 'participants') content = participantsTab(state);
-    else if (tab === 'alarms') content = alarmsTab(state);
+    if (tab === 'alarms') content = alarmsTab(state);
     else content = DH.kpis.ORDER.filter((id) => DH.kpiMeta.kpis[id].pillar === tab).map((id) => kpiPanel(state, id));
     content.forEach((c) => grid.appendChild(c));
     main.appendChild(grid);

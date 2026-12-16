@@ -8,7 +8,7 @@
   const DH = root.DH;
   const { h } = DH.dom;
 
-  const VIEWS = ['dashboard', 'admin', 'lab', 'presentation', 'report'];
+  const VIEWS = ['dashboard', 'audience', 'admin', 'lab', 'presentation', 'report'];
   const PREFS_KEY = 'dh.prefs';
 
   const state = {
@@ -330,6 +330,8 @@
     const page =
       state.view === 'dashboard'
         ? DH.ui.dashboard.render(state)
+        : state.view === 'audience'
+        ? DH.ui.audience.render(state)
         : state.view === 'admin'
         ? DH.ui.admin.render(state)
         : state.view === 'lab'
@@ -351,7 +353,12 @@
   function route() {
     // #view, #lab/<tab>, #lab/<tab>/<KPI> or #presentation/<slide>. Without a hash the page
     // opens on the Dashboard when there are results and on Administration otherwise.
-    const parts = (root.location.hash || (state.output ? '#dashboard' : '#admin')).slice(1).split('/');
+    let parts = (root.location.hash || (state.output ? '#dashboard' : '#admin')).slice(1).split('/');
+    // The participants tab of the Lab became the Audience section.
+    if (parts[0] === 'lab' && parts[1] === 'participants') {
+      parts = ['audience'];
+      root.history.replaceState(null, '', '#audience');
+    }
     const previous = state.view + '/' + state.labTab;
     state.view = VIEWS.includes(parts[0]) ? parts[0] : 'admin';
     if (state.view === 'lab') state.labTab = parts[1] || DH.ui.lab.DEFAULT_TAB;

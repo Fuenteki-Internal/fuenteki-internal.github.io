@@ -1,7 +1,7 @@
 /*
  * Dashboard section: the sixteen KPIs on one screen, grouped by design pillar, with the
  * position of each value against its expected range and the number of alarm rules met.
- * Below, the KPIs that need attention first, with the reading of the GDD for each one, and
+ * Below, the KPIs that need attention first, with the reading of each result, and
  * the decision cases that the data trigger. Every tile opens the KPI in the Lab.
  */
 (function (root) {
