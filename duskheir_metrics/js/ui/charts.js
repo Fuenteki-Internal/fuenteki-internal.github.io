@@ -178,9 +178,10 @@
     );
   }
 
-  function refLegend(band, refs, format) {
+  function refLegend(band, refs, format, rowBands) {
     const items = [];
     if (band && (finite(band.min) || finite(band.max))) items.push(h('li', null, h('span', { class: 'viz-key viz-key-band' }), DH.i18n.t('viz.expected') + ': ' + format(band.min) + ' – ' + format(band.max)));
+    if (rowBands) items.push(h('li', null, h('span', { class: 'viz-key viz-key-band' }), DH.i18n.t('viz.expectedPerRow')));
     for (const r of refs || []) if (finite(r.value)) items.push(h('li', null, h('span', { class: 'viz-key viz-key-ref' }), r.label + ': ' + format(r.value)));
     return items.length ? h('ul', { class: 'viz-legend viz-legend-refs' }, items) : null;
   }
@@ -220,6 +221,7 @@
       if (it.values) it.values.forEach((x) => all.push(x.value));
       else all.push(it.value);
       if (it.interval) all.push(it.interval.low, it.interval.high);
+      if (it.band) all.push(it.band.min, it.band.max);
     }
     if (opts.band) all.push(opts.band.min, opts.band.max);
     for (const r of opts.refs || []) all.push(r.value);
@@ -245,6 +247,12 @@
     items.forEach((it) => {
       const bars = it.values ? it.values.map((v, k) => ({ value: v.value, color: seriesColor(k), key: v.key })) : [{ value: it.value, color: it.status ? statusColor(it.status) : 'var(--series-1)' }];
       const track = h('div', { class: 'bars-track' + (bars.length > 1 ? ' bars-track-group' : '') });
+      // Expected range of this row alone (KPIs judged level by level).
+      if (it.band && finite(it.band.min) && finite(it.band.max)) {
+        const a = x(Math.max(lo, it.band.min));
+        const b = x(Math.min(hi, it.band.max));
+        track.appendChild(h('span', { class: 'bars-band bars-band-row', style: 'left:' + a + '%;width:' + Math.max(0.5, b - a) + '%' }));
+      }
       for (const b of bars) {
         if (!finite(b.value)) {
           track.appendChild(h('span', { class: 'bars-empty' }, '–'));
@@ -284,7 +292,7 @@
     );
     const body = h('div', { class: 'bars' }, h('div', { class: 'bars-plot' }, overlay, rows), axis);
     const keys = opts.keys ? legend(opts.keys.map((k, i) => ({ label: k.label, color: seriesColor(i) }))) : null;
-    return h('div', { class: 'viz' }, keys, body, refLegend(opts.band, opts.refs, format));
+    return h('div', { class: 'viz' }, keys, body, refLegend(opts.band, opts.refs, format, items.some((it) => it.band)));
   }
   // endregion
 
@@ -756,6 +764,7 @@
   // region Bullet and stat
   /** One value against its expected range, on its own scale. */
   function bullet(result, format) {
+    if (result.rowRanges) return levelStrip(result);
     const band = result.range || {};
     const v = result.value;
     const all = [v, band.min, band.max].filter(finite);
@@ -773,6 +782,23 @@
     if (finite(v)) el.appendChild(h('span', { class: 'bullet-mark', style: 'left:' + x(v) + '%;background:' + statusColor(result.valueStatus || result.status) }));
     bindTip(el, [{ value: format(v), label: DH.i18n.t('viz.expected') + ' ' + format(band.min) + ' – ' + format(band.max) }]);
     el.removeAttribute('aria-hidden');
+    return el;
+  }
+
+  /**
+   * Bullet of a KPI judged level by level: one segment per level with a range, coloured by the
+   * position of its value against that range (alarm rules aside).
+   */
+  function levelStrip(result) {
+    const rows = (result.rows || []).filter((r) => r.range);
+    if (!rows.length) return h('div', { class: 'bullet bullet-empty' });
+    const dur = DH.dom.formatDuration;
+    const el = h(
+      'div',
+      { class: 'bullet bullet-levels' },
+      rows.map((r) => h('span', { class: 'bullet-level', style: 'background:' + statusColor(DH.status.fromSide(r.side, result.policy)) }))
+    );
+    bindTip(el, rows.map((r) => ({ value: dur(r.median), label: DH.dom.levelName(r.key) + ' · ' + DH.i18n.t('viz.expected').toLowerCase() + ' ' + dur(r.range.min) + ' – ' + dur(r.range.max) })));
     return el;
   }
 

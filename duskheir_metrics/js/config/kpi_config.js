@@ -98,10 +98,18 @@
         policy: { below: 'alarm', above: 'notice' },
         alarms: { min_visits: 2, browse_share: 30 },
       },
+      // P06 has one expected range per level, in minutes of active time, instead of a single
+      // range. The KPI value is the share of levels whose median falls inside its own range.
       P06: {
-        expected: { min: -180, max: 180 },
+        levels: {
+          level_01: { min: 7, max: 15 },
+          level_02: { min: 10, max: 22 },
+          level_03: { min: 15, max: 30 },
+          level_04: { min: 5, max: 10 },
+          level_05: { min: 7, max: 15 },
+        },
         policy: { below: 'notice', above: 'alarm' },
-        alarms: { slow_factor: 2, slow_share: 25 },
+        alarms: { slow_factor: 1, slow_share: 25 },
       },
     },
     references: {
@@ -109,11 +117,11 @@
       economy_check_level: 'level_03',
       cheapest_upgrade_cost: 60,
       levels: {
-        level_01: { authored_time_s: null, required_skill_gates: 0, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04', 'SW_05'] },
-        level_02: { authored_time_s: null, required_skill_gates: 5, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03'] },
-        level_03: { authored_time_s: null, required_skill_gates: 6, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04', 'SW_05', 'SW_06', 'SW_07'] },
-        level_04: { authored_time_s: null, required_skill_gates: 1, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04'] },
-        level_05: { authored_time_s: null, required_skill_gates: 0, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04', 'SW_05'] },
+        level_01: { required_skill_gates: 0, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04', 'SW_05'] },
+        level_02: { required_skill_gates: 5, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03'] },
+        level_03: { required_skill_gates: 6, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04', 'SW_05', 'SW_06', 'SW_07'] },
+        level_04: { required_skill_gates: 1, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04'] },
+        level_05: { required_skill_gates: 0, walkable_cells: null, secret_ids: ['SW_01', 'SW_02', 'SW_03', 'SW_04', 'SW_05'] },
       },
     },
   };

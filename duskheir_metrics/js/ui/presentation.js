@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
   const DH = root.DH;
-  const { h, statusChip, formatValue, formatRange } = DH.dom;
+  const { h, statusChip, formatValue } = DH.dom;
   const V = DH.viz;
 
   const W = 1280;
@@ -378,7 +378,7 @@
         DH.dom.kpiStatus(r, minPlayers)
       ),
       V.bullet(r, (v) => formatValue(v, r.unit)),
-      h('p', { class: 'kpi-meta' }, t('col.expected') + ': ' + formatRange(r.range, r.unit) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *')),
+      h('p', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.rangeText(r) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *')),
       h('p', { class: 'reading-box reading-' + (r.valueStatus || r.status) }, h('strong', null, lead), ' ', text),
       active.length
         ? h(

@@ -355,11 +355,41 @@
 
   function viewsP06(r, cfg) {
     const rows = levelRows(r);
-    const withRef = rows.filter((x) => x.authored);
+    const dur = DH.dom.formatDuration;
+    const rangeOf = (x) => (x.range ? dur(x.range.min) + ' – ' + dur(x.range.max) : t('lab.p06.noRange'));
+    const slowShare = (x) => {
+      const al = r.alarms.find((a) => a.key === x.key);
+      return al ? al.value : null;
+    };
+    // Plotted in minutes so that the axis ticks fall on whole minutes.
+    const min = (v) => (Number.isFinite(v) ? v / 60 : v);
+    const items = rows.map((x) => ({
+      label: x.label,
+      sub: x.range ? t('viz.expected') + ': ' + rangeOf(x) : t('lab.p06.noRange'),
+      value: min(x.median),
+      status: x.range ? x.status : null,
+      side: x.range ? x.side : null,
+      band: x.range ? { min: min(x.range.min), max: min(x.range.max) } : null,
+      tip: rowTip(x.label, [[t('lab.median'), dur(x.median)], [t('lab.mean'), dur(x.mean)], [t('viz.expected'), rangeOf(x)], [t('lab.p06.slowShare'), pct(slowShare(x))], [t('col.players'), num(x.players, 0)]]),
+    }));
     const blocks = [
-      V.block(t('lab.p06.median'), t('lab.p06.median.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: x.authored ? t('lab.authored') + ': ' + sec(x.authored) : t('lab.noAuthored'), value: x.median })), format: sec, refs: [] }), table([t('col.level'), t('col.players'), t('lab.median'), t('lab.mean'), t('lab.authored'), t('lab.deviation')], rows.map((x) => [x.label, x.players, sec(x.median), sec(x.mean), x.authored ? sec(x.authored) : null, x.authored ? sec(x.value) : null]))),
+      V.block(
+        t('lab.p06.median'),
+        t('lab.p06.median.cap'),
+        V.barList({ items, format: (v) => dur(v * 60) }),
+        table([t('col.level'), t('col.players'), t('lab.median'), t('lab.mean'), t('expected.min'), t('expected.max'), t('lab.p06.slowShare')], rows.map((x) => [x.label, x.players, dur(x.median), dur(x.mean), x.range ? dur(x.range.min) : null, x.range ? dur(x.range.max) : null, pct(slowShare(x))]))
+      ),
     ];
-    if (withRef.length) blocks.push(V.block(t('lab.p06.deviation'), t('lab.p06.deviation.cap'), V.barList({ items: withRef.map((x) => ({ label: x.label, value: x.value, status: x.status, side: x.side })), format: sec, band: r.range })));
+    const judged = rows.filter((x) => x.range);
+    if (judged.length) {
+      blocks.push(
+        V.block(
+          t('lab.p06.slow'),
+          t(cfg.alarms.slow_factor === 1 ? 'lab.p06.slow.cap.one' : 'lab.p06.slow.cap', { factor: num(cfg.alarms.slow_factor, 1) }),
+          V.barList({ items: judged.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, value: slowShare(x) })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.slow_share }] })
+        )
+      );
+    }
     return blocks;
   }
   // endregion
@@ -391,7 +421,7 @@
           { class: 'kpi-figure' },
           h('span', { class: 'kpi-value' }, DH.dom.formatValue(r.value, r.unit), r.unit === 'count' || r.unit === 'per_player' ? h('small', { class: 'kpi-unit' }, ' ' + DH.dom.unitLabel(r.unit)) : null),
           DH.dom.kpiStatus(r, minPlayers),
-          h('span', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.formatRange(r.range, r.unit) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *'))
+          h('span', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.rangeText(r) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *'))
         )
       ),
       h('p', { class: 'reading-box reading-' + (r.valueStatus || r.status) }, h('strong', null, lead), ' ', text)

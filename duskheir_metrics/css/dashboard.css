@@ -1008,6 +1008,12 @@ tr.row-changed td:first-child {
 }
 
 .bars-grid,
+.bars-track .bars-band-row {
+  top: -3px;
+  bottom: -3px;
+  z-index: -1;
+}
+
 .bars-ref {
   position: absolute;
   top: 0;
@@ -1599,6 +1605,17 @@ tr.row-changed td:first-child {
   border-right: 1px solid var(--axis);
 }
 
+.bullet-levels {
+  display: flex;
+  gap: 3px;
+  background: none;
+}
+
+.bullet-level {
+  flex: 1;
+  border-radius: 3px;
+}
+
 .bullet-mark {
   position: absolute;
   top: -3px;
@@ -1639,6 +1656,7 @@ tr.row-changed td:first-child {
 @media (forced-colors: active) {
   .bars-bar,
   .seg-part,
+  .bullet-level,
   .bullet-mark {
     forced-color-adjust: none;
   }

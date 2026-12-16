@@ -748,6 +748,13 @@
     });
   }
 
+  /** Expected range of one level for P06, in seconds, or null when it is not set. */
+  function levelTimeRange(cfg, level) {
+    const r = cfg.levels && cfg.levels[level];
+    if (!r || !Number.isFinite(r.min) || !Number.isFinite(r.max)) return null;
+    return { min: r.min * 60, max: r.max * 60 };
+  }
+
   function p06(x, cfg) {
     const a = cfg.alarms;
     const ends = x.get('level_ended').filter((e) => e.props.attempt_index === 1 && (e.props.end_reason === undefined || COMPLETED_LEVEL.has(e.props.end_reason)));
@@ -761,23 +768,27 @@
       if (!list.length) continue;
       const durations = list.map((e) => e.props.duration_s);
       list.forEach((e) => players.add(e.props.session_id));
-      const authored = x.ref(level).authored_time_s || null;
+      const range = levelTimeRange(cfg, level);
       const med = S.median(durations);
-      if (!authored) missing = true;
-      rows.push({ key: level, value: authored ? med - authored : null, median: med, mean: S.mean(durations), authored, players: list.length, missingReference: !authored });
-      if (authored) {
-        const slow = S.share(durations, (d) => d > a.slow_factor * authored);
+      if (!range) missing = true;
+      const over = range ? S.share(durations, (d) => d > range.max) : null;
+      rows.push({ key: level, value: range ? med : null, median: med, mean: S.mean(durations), range, players: list.length, overShare: over ? over.value : null, missingReference: !range });
+      if (range) {
+        const slow = S.share(durations, (d) => d > a.slow_factor * range.max);
         alarms.push(alarm('too_long', level, slow.value, '>=', a.slow_share, slow.n));
       }
     }
-    const withRef = rows.filter((r) => r.value !== null);
+    const judged = rows.filter((r) => r.range);
+    const inside = judged.filter((r) => r.median >= r.range.min && r.median <= r.range.max).length;
     return result('P06', {
-      value: withRef.length ? S.mean(withRef.map((r) => r.value)) : null,
-      unit: 's',
-      denominator: withRef.length,
+      value: judged.length ? S.pct(inside, judged.length) : null,
+      unit: '%',
+      numerator: inside,
+      denominator: judged.length,
       players: players.size,
       rows,
       alarms,
+      rowRanges: true,
       missingReference: missing,
       notes: ['p06_value'],
     });

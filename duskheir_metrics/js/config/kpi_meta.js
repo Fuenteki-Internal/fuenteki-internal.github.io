@@ -276,13 +276,13 @@
         pillar: 'progression',
         name: { es: 'Tiempo en el nivel', en: 'Time taken on level' },
         measures: { es: 'Que el jugador no permanezca demasiado (ni demasiado poco) tiempo en un nivel.', en: 'The player is not stuck for too long (or too short) on a level.' },
-        calculation: { es: 'Mediana de level_ended.duration_s (tiempo activo) de los niveles completados en el primer intento (attempt_index = 1), comparada con el tiempo previsto del nivel. El valor es la desviación en segundos respecto de ese tiempo.', en: 'Median of level_ended.duration_s (active time) of levels completed on the first attempt (attempt_index = 1), compared with the authored time of the level. The value is the deviation in seconds from that time.' },
+        calculation: { es: 'Mediana de level_ended.duration_s (tiempo activo) de los niveles completados en el primer intento (attempt_index = 1), comparada con el rango de tiempo previsto para cada nivel. El valor es el porcentaje de niveles cuya mediana queda dentro de su rango.', en: 'Median of level_ended.duration_s (active time) of levels completed on the first attempt (attempt_index = 1), compared with the time range set for each level. The value is the share of levels whose median falls inside its range.' },
         events: ['level_ended.duration_s', 'level_ended.attempt_index', 'level_ended.end_reason'],
         above: { es: 'Contrastar con la cobertura del nivel: con cobertura alta el jugador explora; con cobertura baja está atascado (revisar muertes por encuentro y saltos por sección).', en: 'Check against level coverage: with high coverage the player explores; with low coverage the player is stuck (check deaths per encounter and jumps per section).' },
         below: { es: 'El nivel resulta fácil o el jugador está haciendo speedrun.', en: 'The level is too easy or the player is speedrunning.' },
-        rules: { too_long: { es: 'Jugadores que superan ampliamente el tiempo previsto', en: 'Players far over the authored time' } },
+        rules: { too_long: { es: 'Jugadores que exceden el tiempo máximo del nivel', en: 'Players over the maximum time of the level' } },
         params: {
-          slow_factor: { label: { es: 'Factor de tiempo excesivo', en: 'Excess time factor' }, help: { es: 'Múltiplo del tiempo previsto a partir del cual un jugador cuenta para la alarma (2 equivale al doble). De 1 a 10.', en: 'Multiple of the authored time from which a player counts for the alarm (2 is twice). 1 to 10.' }, unit: '×', min: 1, max: 10, step: 0.1 },
+          slow_factor: { label: { es: 'Factor de tiempo excesivo', en: 'Excess time factor' }, help: { es: 'Múltiplo del límite superior del nivel a partir del cual un jugador cuenta para la alarma (1 equivale al límite superior y 1,5, a una vez y media). De 1 a 10.', en: 'Multiple of the upper limit of the level from which a player counts for the alarm (1 is the upper limit and 1.5 is one and a half times it). 1 to 10.' }, unit: '×', min: 1, max: 10, step: 0.1 },
           slow_share: share('Umbral de jugadores demorados', 'Share of slow players', 'Porcentaje de jugadores que superan el factor de tiempo excesivo a partir del cual se levanta la alarma. De 0 a 100.', 'Share of players over the excess time factor from which the alarm is raised. 0 to 100.'),
         },
       },
@@ -292,10 +292,10 @@
       min: { es: 'Límite inferior del rango esperado, en la unidad del KPI. Un valor por debajo se marca según la política del lado inferior.', en: 'Lower limit of the expected range, in the unit of the KPI. A value below it is marked according to the lower-side policy.' },
       max: { es: 'Límite superior del rango esperado, en la unidad del KPI. Un valor por encima se marca según la política del lado superior.', en: 'Upper limit of the expected range, in the unit of the KPI. A value above it is marked according to the upper-side policy.' },
       policy: { es: 'Alarma: el desvío requiere un cambio de diseño (rojo). Aviso: el desvío es aceptable o esperado (celeste).', en: 'Alarm: the deviation requires a design change (red). Notice: the deviation is acceptable or expected (light blue).' },
+      byLevel: { es: 'Tiempo activo mínimo y máximo, en minutos, previsto para completar cada nivel. Cada nivel se compara con su propio rango; un nivel sin valores no se evalúa.', en: 'Minimum and maximum active time, in minutes, set for completing each level. Each level is compared with its own range; a level without values is not evaluated.' },
     },
 
     referenceHelp: {
-      authored_time_s: { es: 'Tiempo previsto por el diseño de nivel para completarlo, en segundos de tiempo activo. Referencia del Tiempo en el nivel. Entero positivo; vacío mientras no esté definido.', en: 'Time the level design expects to complete the level, in seconds of active time. Reference for Time taken on level. Positive integer; empty while undefined.' },
       required_skill_gates: { es: 'Cantidad de skill gates del nivel (paredes que exigen una habilidad). Referencia de Habilidades usadas por nivel. Entero mayor o igual a 0; 0 excluye el nivel del KPI.', en: 'Number of skill gates of the level (walls that require a skill). Reference for Skills used per level. Integer of 0 or more; 0 leaves the level out of the KPI.' },
       walkable_cells: { es: 'Cantidad de celdas transitables del nivel en la grilla de 5 × 5 m. Si queda vacío, la cobertura se calcula sobre la unión de las celdas visitadas por todos los jugadores (aproximación).', en: 'Number of walkable cells of the level on the 5 × 5 m grid. When empty, coverage is computed over the union of the cells visited by all players (approximation).' },
       secret_ids: { es: 'Identificadores de los secretos del nivel separados por coma (por ejemplo SW_01, SW_02). Permiten detectar secretos que ningún jugador encontró.', en: 'Ids of the secrets of the level, separated by commas (for example SW_01, SW_02). Used to detect secrets no player found.' },
@@ -314,7 +314,7 @@
       pl01_expected: { es: 'Los saltos previstos admiten el uso de dash; un valor bajo puede ser esperable.', en: 'Expected jumps allow dashing; a low value may be expected.' },
       pl02_worst: { es: 'El valor general corresponde al nivel con el mayor promedio de caídas o de golpes de trampa por jugador.', en: 'The overall value is the level with the highest average of falls or trap hits per player.' },
       p04_value: { es: 'El valor es el porcentaje de combinaciones jugador–nivel que terminan con saldo suficiente para una mejora y sin compras.', en: 'The value is the share of player–level pairs that end able to buy an upgrade and without a purchase.' },
-      p06_value: { es: 'El valor es la desviación media, en segundos, entre la mediana observada y el tiempo previsto de cada nivel.', en: 'The value is the mean deviation, in seconds, between the observed median and the authored time of each level.' },
+      p06_value: { es: 'El valor es el porcentaje de niveles cuya mediana de tiempo queda dentro del rango previsto para ese nivel. El estado del indicador toma el del nivel con el desvío más grave.', en: 'The value is the share of levels whose median time falls inside the range set for that level. The status of the KPI is that of the level with the most serious deviation.' },
     },
 
     decisionCases: [

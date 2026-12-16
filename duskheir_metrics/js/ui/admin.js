@@ -351,7 +351,7 @@
             null,
             h('td', null, kpiTitle(id)),
             h('td', { class: 'num strong' }, formatValue(r.value, r.unit), r.unit === 'count' || r.unit === 'per_player' ? h('small', { class: 'muted' }, ' ' + DH.dom.unitLabel(r.unit)) : null),
-            h('td', { class: 'num' }, formatRange(r.range, r.unit)),
+            h('td', { class: 'num' }, DH.dom.rangeText(r)),
             h('td', null, DH.dom.rangeChip(r, r.reliable ? null : t('provisional', { n: minPlayers }))),
             h('td', { class: 'num' }, num(r.players, 0), r.reliable ? null : h('span', { class: 'flag', title: t('provisional', { n: minPlayers }) }, ' *')),
             h('td', { class: 'num' }, triggered ? h('a', { href: '#alarm-' + id, onclick: (e) => { e.preventDefault(); const el = root.document.getElementById('alarm-' + id); if (el) el.scrollIntoView({ behavior: 'smooth' }); } }, String(triggered)) : '0')
@@ -519,7 +519,6 @@
         'tr',
         null,
         h('th', { scope: 'row' }, level),
-        h('td', null, numberInput(r.authored_time_s, { min: 1, step: 1 }, (v) => setLevel(level, 'authored_time_s', v))),
         h('td', null, numberInput(r.required_skill_gates, { min: 0, step: 1 }, (v) => setLevel(level, 'required_skill_gates', v === null ? 0 : v))),
         h('td', null, numberInput(r.walkable_cells, { min: 1, step: 1 }, (v) => setLevel(level, 'walkable_cells', v))),
         h(
@@ -533,13 +532,13 @@
         )
       );
     });
-    const headers = [t('col.level')].concat(['authored_time_s', 'required_skill_gates', 'walkable_cells', 'secret_ids'].map((k) => h('span', { title: pick(help[k]) }, t('ref.' + k))));
+    const headers = [t('col.level')].concat(['required_skill_gates', 'walkable_cells', 'secret_ids'].map((k) => h('span', { title: pick(help[k]) }, t('ref.' + k))));
     return card(
       t('references.title'),
       t('references.body'),
       [
         table(headers, rows, { class: 'edit-table' }),
-        h('ul', { class: 'help-list' }, ['authored_time_s', 'required_skill_gates', 'walkable_cells', 'secret_ids'].map((k) => h('li', null, h('strong', null, t('ref.' + k) + '. '), pick(help[k])))),
+        h('ul', { class: 'help-list' }, ['required_skill_gates', 'walkable_cells', 'secret_ids'].map((k) => h('li', null, h('strong', null, t('ref.' + k) + '. '), pick(help[k])))),
         h(
           'div',
           { class: 'form-grid' },
@@ -568,16 +567,29 @@
       return field(pick(pm.label) + (pm.unit ? ' (' + pm.unit + ')' : ''), pick(pm.help), numberInput(cfg.alarms[p], pm, (v) => DH.app.updateConfig((c) => (c.kpis[id].alarms[p] = v === null ? DH.defaultConfig.kpis[id].alarms[p] : v))));
     });
     const changed = JSON.stringify(cfg) !== JSON.stringify(DH.defaultConfig.kpis[id]);
+    const policies = [
+      field(t('policy.below'), pick(eh.policy), select(cfg.policy.below, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.below = v)))),
+      field(t('policy.above'), pick(eh.policy), select(cfg.policy.above, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.above = v)))),
+    ];
+    const range = cfg.levels
+      ? [
+          h('h3', { class: 'settings-title' }, t('settings.rangeByLevel')),
+          h('p', { class: 'muted small' }, pick(eh.byLevel)),
+          levelRangeTable(id, cfg.levels),
+          h('div', { class: 'form-grid' }, policies),
+        ]
+      : [
+          h('h3', { class: 'settings-title' }, t('settings.range')),
+          h(
+            'div',
+            { class: 'form-grid' },
+            field(t('expected.min') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.min), numberInput(cfg.expected.min, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.min = v)))),
+            field(t('expected.max') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.max), numberInput(cfg.expected.max, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.max = v)))),
+            policies
+          ),
+        ];
     return [
-      h('h3', { class: 'settings-title' }, t('settings.range')),
-      h(
-        'div',
-        { class: 'form-grid' },
-        field(t('expected.min') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.min), numberInput(cfg.expected.min, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.min = v)))),
-        field(t('expected.max') + (unit ? ' (' + DH.dom.unitLabel(unit) + ')' : ''), pick(eh.max), numberInput(cfg.expected.max, { step: 'any' }, (v) => DH.app.updateConfig((c) => (c.kpis[id].expected.max = v)))),
-        field(t('policy.below'), pick(eh.policy), select(cfg.policy.below, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.below = v)))),
-        field(t('policy.above'), pick(eh.policy), select(cfg.policy.above, policyOptions, (v) => DH.app.updateConfig((c) => (c.kpis[id].policy.above = v))))
-      ),
+      range,
       params.length ? h('h3', { class: 'settings-title' }, t('settings.alarms')) : null,
       params.length ? h('div', { class: 'form-grid' }, params) : null,
       h(
@@ -587,6 +599,28 @@
         h('span', { class: 'muted small' }, changed ? t('settings.changed') : t('settings.gdd'))
       ),
     ];
+  }
+
+  /** Minimum and maximum of each level, in minutes, for a KPI with one range per level. */
+  function levelRangeTable(id, levels) {
+    const set = (level, key, v) =>
+      DH.app.updateConfig((c) => {
+        c.kpis[id].levels[level] = c.kpis[id].levels[level] || { min: null, max: null };
+        c.kpis[id].levels[level][key] = v;
+      });
+    const rows = DH.eventDictionary.level_ids.map((level) => {
+      const r = levels[level] || {};
+      const invalid = Number.isFinite(r.min) && Number.isFinite(r.max) && r.min > r.max;
+      return h(
+        'tr',
+        null,
+        h('th', { scope: 'row' }, DH.dom.levelName(level)),
+        h('td', null, numberInput(r.min, { min: 0, max: 600, step: 0.5 }, (v) => set(level, 'min', v))),
+        h('td', null, numberInput(r.max, { min: 0, max: 600, step: 0.5 }, (v) => set(level, 'max', v))),
+        h('td', { class: invalid ? 'message-alarm small' : 'muted small' }, invalid ? t('settings.rangeInvalid') : Number.isFinite(r.min) && Number.isFinite(r.max) ? '' : t('settings.rangeEmpty'))
+      );
+    });
+    return table([t('col.level'), t('expected.min') + ' (min)', t('expected.max') + ' (min)', ''], rows, { class: 'edit-table' });
   }
 
   function kpiEditor(state, id) {
@@ -630,7 +664,7 @@
         try {
           const data = JSON.parse(await file.text());
           if (!data || typeof data !== 'object' || !data.kpis) throw new Error('kpis');
-          DH.app.replaceConfig(DH.util.deepMerge(DH.util.deepClone(DH.defaultConfig), data));
+          DH.app.replaceConfig(DH.util.deepMerge(DH.util.deepClone(DH.defaultConfig), DH.store.upgradeConfig(data)));
           DH.app.setMessage('ok', t('thresholds.imported', { name: file.name }));
         } catch (err) {
           DH.app.setMessage('alarm', t('thresholds.importError', { name: file.name }));

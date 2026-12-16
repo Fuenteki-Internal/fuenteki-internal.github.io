@@ -78,6 +78,30 @@
     return f(range.min) + ' – ' + f(range.max);
   }
 
+  /** "Nivel 3" for level_03. */
+  function levelName(id) {
+    return id ? DH.i18n.t('lab.level', { n: String(id).replace('level_', '').replace(/^0/, '') }) : '–';
+  }
+
+  /**
+   * Expected range of a KPI result as text. A KPI judged level by level (rowRanges) has no
+   * single range: the short form says so and the long form lists the range of each level.
+   */
+  function rangeText(r, long) {
+    if (!r || !r.rowRanges) return formatRange(r && r.range, r && r.unit);
+    if (!long) return DH.i18n.t('range.perLevel');
+    return levelRangesText(DH.app.state.config.kpis[r.id]);
+  }
+
+  /** "Nivel 1: 7–15 min; Nivel 2: …" from the per-level ranges of a KPI configuration. */
+  function levelRangesText(cfg) {
+    const n = (v) => (Number.isFinite(v) ? DH.i18n.number(v, Number.isInteger(v) ? 0 : 1) : '–');
+    return Object.keys((cfg && cfg.levels) || {})
+      .sort()
+      .map((l) => levelName(l) + ': ' + n(cfg.levels[l].min) + '\u2013' + n(cfg.levels[l].max) + ' min')
+      .join('; ');
+  }
+
   function statusChip(status, side, provisional) {
     const { t } = DH.i18n;
     const icon = status === 'missing_reference' || status === 'no_data' ? '–' : SIDE_ICON[side || 'none'];
@@ -167,5 +191,5 @@
     setTimeout(() => root.URL.revokeObjectURL(url), 1000);
   }
 
-  DH.dom = { h, append, formatValue, formatRange, unitLabel, statusChip, rangeChip, alarmBadge, kpiStatus, card, field, table, formatDate, formatDuration, download, SIDE_ICON, segmentLabel };
+  DH.dom = { h, append, formatValue, formatRange, unitLabel, statusChip, rangeChip, alarmBadge, kpiStatus, card, field, table, formatDate, formatDuration, download, SIDE_ICON, segmentLabel, levelName, rangeText, levelRangesText };
 })(typeof window !== 'undefined' ? window : globalThis);

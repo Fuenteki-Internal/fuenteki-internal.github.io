@@ -4,11 +4,15 @@
  *   ok                 inside the expected range, no alarm triggered
  *   notice             outside the range on the side that the design accepts (shown in light blue)
  *   alarm              outside the range on the side that needs action, or an alarm rule triggered
- *   missing_reference  the KPI needs a reference value (for example an authored time) that is empty
+ *   missing_reference  the KPI needs a reference value (for example the range of a level) that is empty
  *   no_data            the export has no events for the KPI
  *
  * Which side of the range is an alarm and which a notice is set per KPI (policy) in the
- * configuration, following the "above / below the range" readings of the GDD.
+ * configuration, following the "above / below the range" readings of each KPI.
+ *
+ * A KPI with rowRanges (Time taken on level) carries one range per row. Each row is judged
+ * against its own range, and the KPI takes the status and side of its worst row; its value
+ * is the share of rows inside their range, so its own range is 100 %.
  */
 (function (root) {
   'use strict';
@@ -57,7 +61,7 @@
    *  row.side and row.status for each breakdown row, alarm.triggered and alarm.provisional.
    */
   function evaluate(result, kpiConfig, sample) {
-    const range = kpiConfig.expected;
+    const range = result.rowRanges ? { min: 100, max: 100 } : kpiConfig.expected;
     const policy = kpiConfig.policy;
     const minPlayers = (sample && sample.min_players) || 1;
     result.range = range;
@@ -70,12 +74,25 @@
       result.valueStatus = result.value === null || result.value === undefined ? 'no_data' : fromSide(result.side, policy);
     }
     for (const row of result.rows || []) {
+      const rowRange = row.range || range;
       if (row.missingReference && (row.value === null || row.value === undefined)) {
         row.side = 'none';
         row.status = 'missing_reference';
       } else {
-        row.side = side(row.value, range);
+        row.side = side(row.value, rowRange);
         row.status = row.value === null || row.value === undefined ? 'no_data' : fromSide(row.side, policy);
+      }
+    }
+    if (result.rowRanges && result.valueStatus !== 'missing_reference' && result.valueStatus !== 'no_data') {
+      // Worst row first; between two rows with the same status, the one above the range.
+      let worstRow = null;
+      for (const row of result.rows || []) {
+        if (row.side !== 'in' && row.side !== 'above' && row.side !== 'below') continue;
+        if (!worstRow || RANK[row.status] > RANK[worstRow.status] || (RANK[row.status] === RANK[worstRow.status] && row.side === 'above')) worstRow = row;
+      }
+      if (worstRow) {
+        result.side = worstRow.side;
+        result.valueStatus = worstRow.status;
       }
     }
     let status = result.valueStatus;

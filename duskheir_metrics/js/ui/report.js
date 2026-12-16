@@ -159,8 +159,26 @@
     if (r.status === 'no_data') return t('rep.kpi.noData');
     if (r.status === 'missing_reference') return t('rep.kpi.missing');
     const plus = active ? ' ' + t('rep.kpi.plusAlarms') : '';
+    if (r.rowRanges) return levelsSentence(r) + plus;
     if (r.side === 'above' || r.side === 'below') return t('rep.kpi.' + r.side + (r.valueStatus === 'notice' ? 'Accepted' : ''), { range }) + plus;
     return t('rep.kpi.in', { range }) + plus;
+  }
+
+  /** Position of each level against its own range, for a KPI judged level by level. */
+  function levelsSentence(r) {
+    const dur = DH.dom.formatDuration;
+    const judged = r.rows.filter((x) => x.range);
+    const out = judged.filter((x) => x.side === 'above' || x.side === 'below');
+    if (!out.length) return t(judged.length === 1 ? 'rep.kpi.levelsIn.one' : 'rep.kpi.levelsIn', { n: num(judged.length, 0) });
+    const list = out.map((x) =>
+      t('rep.kpi.levelOut', {
+        level: DH.dom.levelName(x.key),
+        side: t('rep.side.' + x.side),
+        median: dur(x.median),
+        range: dur(x.range.min) + '–' + dur(x.range.max),
+      })
+    );
+    return t('rep.kpi.levelsOut', { n: num(out.length, 0), total: num(judged.length, 0), list: listText(list) });
   }
 
   function alarmSentence(id, groups) {
@@ -283,7 +301,7 @@
       const r = out.results[id];
       const policy = state.config.kpis[id].policy || {};
       const sides = ['below', 'above'].filter((s) => policy[s] === 'alarm').map((s) => t('rep.side.' + s));
-      return [kpiName(id), pick(DH.kpiMeta.pillars[DH.kpiMeta.kpis[id].pillar]), formatRange(r.range, r.unit), sides.length ? listText(sides) : '–'];
+      return [kpiName(id), pick(DH.kpiMeta.pillars[DH.kpiMeta.kpis[id].pillar]), DH.dom.rangeText(r, true), sides.length ? listText(sides) : '–'];
     });
     const reached = levels.map((l) => ({ label: DH.ui.lab.levelName(l), value: included.filter((s) => s.levels.includes(l)).length }));
     return section(ctx, 2, t('rep.method'), () => [
@@ -379,7 +397,7 @@
         null,
         h('td', null, kpiName(id)),
         h('td', { class: 'num' }, valueText(r)),
-        h('td', { class: 'num' }, formatRange(r.range, r.unit)),
+        h('td', { class: 'num' }, DH.dom.rangeText(r)),
         h('td', null, DH.dom.rangeChip(r)),
         h('td', { class: 'num' }, num(r.players, 0) + (r.reliable ? '' : ' *')),
         h('td', { class: 'num' }, num(r.alarms.filter((a) => a.triggered).length, 0))
@@ -562,7 +580,7 @@
         const v = cfg.alarms[k];
         return (pm ? pick(pm.label) : k) + ': ' + num(v, Number.isInteger(v) ? 0 : 1) + unit;
       });
-      return [kpiName(id), formatRange(state.output.results[id].range, state.output.results[id].unit), params.join('; ') || '–'];
+      return [kpiName(id), DH.dom.rangeText(state.output.results[id], true), params.join('; ') || '–'];
     });
     return section(ctx, '', t('rep.appB'), [para(t('rep.appB.p1', { min: state.config.sample.min_players, active: state.config.filters.min_active_s })), table(ctx, t('rep.table.config'), [t('col.kpi'), t('col.expected'), t('rep.col.params')], rows, null, 'rep-small')], { cls: 'rep-appendix' });
   }

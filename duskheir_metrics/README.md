@@ -133,7 +133,21 @@ La captura debe repetirse después de modificar la geometría de un nivel o la u
 
 ## Referencias de diseño
 
-Algunos indicadores requieren valores de referencia que no provienen de la telemetría. Los secretos y los skill gates de cada nivel se relevaron de las escenas del proyecto; el nivel de desbloqueo de Dusk (`level_03`) debe confirmarse. El tiempo previsto de cada nivel, necesario para *Tiempo en el nivel* (P06), y la cantidad de celdas transitables, necesaria para que *Cobertura del nivel* (E02) deje de usar la aproximación por unión de celdas visitadas, se completan en **Referencias por nivel**.
+Algunos indicadores requieren valores de referencia que no provienen de la telemetría. Los secretos y los skill gates de cada nivel se relevaron de las escenas del proyecto; el nivel de desbloqueo de Dusk (`level_03`) debe confirmarse. La cantidad de celdas transitables, necesaria para que *Cobertura del nivel* (E02) deje de usar la aproximación por unión de celdas visitadas, se completa en **Referencias por nivel**.
+
+### Rango por nivel de *Tiempo en el nivel* (P06)
+
+*Tiempo en el nivel* no tiene un rango único: cada nivel tiene su propio tiempo mínimo y máximo, en minutos de tiempo activo, que se editan en *Ajustar rango y alarmas* del indicador (en el Laboratorio o en **Umbrales y alarmas**). Los valores por defecto son los definidos por diseño de niveles:
+
+| Nivel | Mínimo | Máximo |
+|---|---|---|
+| 1 | 7 min | 15 min |
+| 2 | 10 min | 22 min |
+| 3 | 15 min | 30 min |
+| 4 | 5 min | 10 min |
+| 5 | 7 min | 15 min |
+
+La mediana de cada nivel se compara con su rango. El valor del indicador es el porcentaje de niveles cuya mediana queda dentro de su rango, y su estado es el del nivel con el desvío más grave, según la política de cada lado. La regla de alarma cuenta, en cada nivel, la proporción de jugadores cuyo tiempo supera el límite superior multiplicado por el *Factor de tiempo excesivo* (1 por defecto, es decir, el propio límite superior). En el Tablero, la barra de la tarjeta se divide en un segmento por nivel, coloreado según la posición de ese nivel respecto de su rango. Una configuración guardada con el rango único anterior se reemplaza por estos valores al abrir la herramienta.
 
 ## Estructura
 
