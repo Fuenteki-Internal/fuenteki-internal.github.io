@@ -28,11 +28,16 @@
     return el;
   }
 
-  /** Title of an element: the heading of its small multiple, else the title of its figure. */
+  /**
+   * Title of an element: the heading of its small multiple, else the description of its
+   * only image (an enemy portrait), else the title of its figure.
+   */
   function captionOf(el) {
     const own = el.closest('.small-multiple');
     const heading = own && own.querySelector('h4');
     if (heading) return heading.textContent;
+    const images = el.querySelectorAll('img[alt]');
+    if (images.length === 1 && images[0].alt) return images[0].alt;
     const figure = el.closest('.viz-block');
     const strong = figure && figure.querySelector('figcaption strong');
     return strong ? strong.textContent : '';

@@ -435,6 +435,26 @@
     };
   }
 
+  /** The enemies of the game and the composition of the encounters, before the combat indicators. */
+  function rosterSlides(state) {
+    if (!DH.ui.roster.available()) return [];
+    const kicker = pick(DH.kpiMeta.pillars.combat);
+    const block = DH.ui.roster.rosterBlock();
+    const strong = block.querySelector('figcaption strong');
+    if (strong) strong.remove();
+    return [
+      { kind: 'roster', nav: t('roster.title'), kicker, title: t('roster.title'), source: [], body: fitBox('slide-roster', block) },
+      {
+        kind: 'composition',
+        nav: t('roster.composition'),
+        kicker,
+        title: t('roster.composition'),
+        source: ['combat_ended.encounter_id', 'combat_ended.attempt_index', 'combat_ended.outcome'],
+        body: fitBox('slide-composition', h('div', null, h('p', { class: 'slide-lead' }, t('roster.composition.slide')), DH.ui.roster.compositionColumns(state))),
+      },
+    ];
+  }
+
   /**
    * Active alarms grouped by rule: how many cases (encounters, levels, secrets...) meet each
    * rule and the most marked of them. The individual cases are listed in the Lab.
@@ -597,6 +617,7 @@
     const out = state.output;
     const list = [cover(state), objectives(state), pipeline(state), sample(state), participantsSlide(state), results(state)];
     for (const pillar of Object.keys(DH.kpiMeta.pillars)) {
+      if (pillar === 'combat') list.push(...rosterSlides(state));
       for (const id of out.order.filter((k) => pillarOf(k) === pillar)) {
         if (ui.deviations && out.results[id].status === 'ok') continue;
         list.push(kpiSlide(state, id));

@@ -25,8 +25,22 @@
   const SKILL_RESOLUTIONS = new Set(['sun_skill', 'moon_skill']);
 
   // region Context
+  /**
+   * Tier of every catalogued encounter (common, elite or boss), from the scene catalog the
+   * level-map add-on writes (js/config/level_maps.js). An encounter with a crystal guardian
+   * is elite; builds sent before that rule reported those encounters as common, so the
+   * catalog decides whenever it knows the encounter.
+   */
+  function catalogTiers() {
+    const tiers = new Map();
+    const levels = (DH.levelMaps && DH.levelMaps.levels) || {};
+    for (const level of Object.values(levels)) for (const enc of level.encounters || []) tiers.set(enc.id, enc.tier);
+    return tiers;
+  }
+
   function buildContext(dataset, config, dictionary) {
     const events = dataset.events;
+    const tiers = catalogTiers();
     const byName = U.groupBy(events, (e) => e.name);
     const levels = dictionary.level_ids.slice();
     const playersByLevel = new Map(levels.map((l) => [l, new Set()]));
@@ -44,6 +58,7 @@
       playersByLevel,
       players: dataset.included.map((s) => s.id),
       get: (name) => byName.get(name) || [],
+      tierOf: (e) => tiers.get(e.props.encounter_id) || e.props.enemy_tier,
       ref: (level) => (config.references.levels && config.references.levels[level]) || {},
       cellOf: (e) => {
         const m = config.grid.cell_m;
@@ -119,7 +134,7 @@
     let firstTotal = 0;
     const players = new Set();
     for (const [enc, list] of sortedEntries(U.groupBy(ends, (e) => e.props.encounter_id))) {
-      const tier = mode(list.map((e) => e.props.enemy_tier));
+      const tier = mode(list.map((e) => x.tierOf(e)));
       const first = list.filter((e) => e.props.attempt_index === 1);
       const second = list.filter((e) => e.props.attempt_index === 2);
       const fd = first.filter(isDeath).length;
@@ -176,7 +191,7 @@
 
   function c02(x, cfg, damage) {
     const a = cfg.alarms;
-    const wins = x.get('combat_ended').filter((e) => isVictory(e) && e.props.enemy_tier === 'common');
+    const wins = x.get('combat_ended').filter((e) => isVictory(e) && x.tierOf(e) === 'common');
     const rows = [];
     const alarms = [];
     const players = new Set();
@@ -217,7 +232,7 @@
 
   function c03(x, cfg, damage) {
     const a = cfg.alarms;
-    const wins = x.get('combat_ended').filter((e) => isVictory(e) && e.props.enemy_tier === 'common');
+    const wins = x.get('combat_ended').filter((e) => isVictory(e) && x.tierOf(e) === 'common');
     const rows = [];
     const alarms = [];
     const players = new Set();

@@ -491,6 +491,16 @@
     );
   }
 
+  /** Enemies of the game and composition of every encounter, before the combat indicators. */
+  function rosterPanel(state) {
+    return h(
+      'section',
+      { class: 'card card-wide kpi-panel roster-panel', id: 'kpi-roster' },
+      h('header', { class: 'kpi-head' }, h('div', null, h('h2', null, t('roster.panel')), h('p', { class: 'lead' }, t('roster.panel.lead')))),
+      h('div', { class: 'viz-grid' }, DH.ui.roster.rosterBlock(), DH.ui.roster.compositionBlock(state))
+    );
+  }
+
   /** One notice for the whole page when the sample is below the minimum. */
   function sampleNotice(state) {
     const min = state.config.sample.min_players;
@@ -580,11 +590,17 @@
     let content;
     if (tab === 'alarms') content = alarmsTab(state);
     else content = DH.kpis.ORDER.filter((id) => DH.kpiMeta.kpis[id].pillar === tab).map((id) => kpiPanel(state, id));
+    if (tab === 'combat' && DH.ui.roster.available()) content.unshift(rosterPanel(state));
     content.forEach((c) => grid.appendChild(c));
     main.appendChild(grid);
     if (!OWN_TABS.includes(tab)) {
       main.insertBefore(
-        h('nav', { class: 'contents' }, DH.kpis.ORDER.filter((id) => DH.kpiMeta.kpis[id].pillar === tab).map((id) => h('a', { href: '#lab/' + tab + '/' + id }, pick(DH.kpiMeta.kpis[id].name)))),
+        h(
+          'nav',
+          { class: 'contents' },
+          tab === 'combat' && DH.ui.roster.available() ? h('a', { href: '#lab/combat/roster' }, t('roster.panel')) : null,
+          DH.kpis.ORDER.filter((id) => DH.kpiMeta.kpis[id].pillar === tab).map((id) => h('a', { href: '#lab/' + tab + '/' + id }, pick(DH.kpiMeta.kpis[id].name)))
+        ),
         grid
       );
     }

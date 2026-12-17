@@ -6,9 +6,158 @@
 (function (root) {
   'use strict';
   root.DH.levelMaps = {
+    "enemies": {
+      "BASIC_MELEE_SUN": {
+        "encounters": 24,
+        "health": 20.0,
+        "image": "maps/enemies/BASIC_MELEE_SUN.png",
+        "multipliers": {
+          "dusk": 1.0,
+          "moon": 0.0,
+          "normal": 1.0,
+          "sun": 1.0
+        },
+        "scene": "res://scenes/enemy_scenes/enemy_dummy_sun.tscn",
+        "tier": "common",
+        "units": 62
+      },
+      "BASIC_RANGE_MOON": {
+        "encounters": 24,
+        "health": 15.0,
+        "image": "maps/enemies/BASIC_RANGE_MOON.png",
+        "multipliers": {
+          "dusk": 1.0,
+          "moon": 1.0,
+          "normal": 1.0,
+          "sun": 0.0
+        },
+        "scene": "res://scenes/enemy_scenes/enemy_range_dummy_moon.tscn",
+        "tier": "common",
+        "units": 59
+      },
+      "CRYSTAL_ROCK_MOON": {
+        "encounters": 9,
+        "health": 80.0,
+        "image": "maps/enemies/CRYSTAL_ROCK_MOON.png",
+        "multipliers": {
+          "dusk": 1.0,
+          "moon": 1.0,
+          "normal": 1.0,
+          "sun": 0.0
+        },
+        "scene": "res://scenes/enemy_scenes/enemy_crystal_guardian.tscn",
+        "tier": "elite",
+        "units": 12
+      },
+      "SHIELD_ROCK": {
+        "encounters": 1,
+        "health": 350.0,
+        "image": "maps/enemies/SHIELD_ROCK.png",
+        "multipliers": {
+          "dusk": 1.0,
+          "moon": 0.0,
+          "normal": 0.0,
+          "sun": 1.0
+        },
+        "scene": "res://scenes/enemy_scenes/enemy_shield_blocker.tscn",
+        "tier": "boss",
+        "units": 1
+      }
+    },
     "generated": "2026-12-17",
     "levels": {
       "level_01": {
+        "encounters": [
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              }
+            ],
+            "id": "L1Q1",
+            "tier": "common"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L1Q2",
+            "tier": "common"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              }
+            ],
+            "id": "L1Q3",
+            "tier": "common"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L1Q4",
+            "tier": "common"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 2,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L1Q5",
+            "tier": "common"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 4,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 4,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L1Q6",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L1E1",
+            "tier": "common"
+          }
+        ],
         "height": 1627.0,
         "image": "maps/level_01.webp",
         "markers": [
@@ -107,7 +256,7 @@
             ],
             "id": "level_01_PC_01",
             "image": "maps/sections/level_01_PC_01.webp",
-            "jumps_expected": 7
+            "jumps_expected": 7.0
           },
           {
             "exit": [
@@ -116,13 +265,13 @@
             ],
             "id": "level_01_PC_02",
             "image": "maps/sections/level_01_PC_02.webp",
-            "jumps_expected": 8
+            "jumps_expected": 8.0
           },
           {
             "exit": null,
             "id": "level_01_PC_03",
             "image": "maps/sections/level_01_PC_03.webp",
-            "jumps_expected": 12
+            "jumps_expected": 12.0
           }
         ],
         "width": 1341.0,
@@ -132,6 +281,94 @@
         "z_min": -135.29
       },
       "level_02": {
+        "encounters": [
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 3,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L2Q1",
+            "tier": "common"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 1,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L2Q2",
+            "tier": "elite"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 6,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 6,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L2Q3",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 3,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L2E1",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              }
+            ],
+            "id": "L2E2",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 6,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 6,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L2E3",
+            "tier": "common"
+          }
+        ],
         "height": 2443.0,
         "image": "maps/level_02.webp",
         "markers": [
@@ -248,19 +485,19 @@
             ],
             "id": "level_02_PC_01",
             "image": "maps/sections/level_02_PC_01.webp",
-            "jumps_expected": 8
+            "jumps_expected": 8.0
           },
           {
             "exit": null,
             "id": "level_02_PC_02",
             "image": "maps/sections/level_02_PC_02.webp",
-            "jumps_expected": 10
+            "jumps_expected": 10.0
           },
           {
             "exit": null,
             "id": "level_02_PC_03",
             "image": "maps/sections/level_02_PC_03.webp",
-            "jumps_expected": 13
+            "jumps_expected": 13.0
           },
           {
             "exit": [
@@ -269,7 +506,7 @@
             ],
             "id": "level_02_PC_04",
             "image": "maps/sections/level_02_PC_04.webp",
-            "jumps_expected": 4
+            "jumps_expected": 4.0
           }
         ],
         "width": 2216.0,
@@ -279,6 +516,144 @@
         "z_min": -185.4
       },
       "level_03": {
+        "encounters": [
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 1,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L3Q1",
+            "tier": "elite"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 2,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 1,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L3Q2",
+            "tier": "elite"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 2,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 1,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L3Q3",
+            "tier": "elite"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 5,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 2,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L3Q4",
+            "tier": "elite"
+          },
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 2,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L3Q5",
+            "tier": "elite"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L3E1",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L3E2",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 3,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 1,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L3E3",
+            "tier": "elite"
+          }
+        ],
         "height": 1634.0,
         "image": "maps/level_03.webp",
         "markers": [
@@ -425,31 +800,31 @@
             ],
             "id": "level_03_EPC_01",
             "image": "maps/sections/level_03_EPC_01.webp",
-            "jumps_expected": 4
+            "jumps_expected": 4.0
           },
           {
             "exit": null,
             "id": "level_03_EPC_02",
             "image": "maps/sections/level_03_EPC_02.webp",
-            "jumps_expected": 7
+            "jumps_expected": 7.0
           },
           {
             "exit": null,
             "id": "level_03_PC_01",
             "image": "maps/sections/level_03_PC_01.webp",
-            "jumps_expected": 12
+            "jumps_expected": 12.0
           },
           {
             "exit": null,
             "id": "level_03_PC_02",
             "image": "maps/sections/level_03_PC_02.webp",
-            "jumps_expected": 13
+            "jumps_expected": 13.0
           },
           {
             "exit": null,
             "id": "level_03_PC_03",
             "image": "maps/sections/level_03_PC_03.webp",
-            "jumps_expected": 9
+            "jumps_expected": 9.0
           },
           {
             "exit": [
@@ -458,7 +833,7 @@
             ],
             "id": "level_03_PC_04",
             "image": "maps/sections/level_03_PC_04.webp",
-            "jumps_expected": 8
+            "jumps_expected": 8.0
           }
         ],
         "width": 3030.0,
@@ -468,6 +843,60 @@
         "z_min": -37.65
       },
       "level_04": {
+        "encounters": [
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_RANGE_MOON"
+              },
+              {
+                "count": 2,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L4E1",
+            "tier": "elite"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              }
+            ],
+            "id": "L4E2",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L4E3",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "CRYSTAL_ROCK_MOON"
+              }
+            ],
+            "id": "L4E4",
+            "tier": "elite"
+          }
+        ],
         "height": 1692.0,
         "image": "maps/level_04.webp",
         "markers": [
@@ -536,7 +965,7 @@
             ],
             "id": "level_04_EPC_01",
             "image": "maps/sections/level_04_EPC_01.webp",
-            "jumps_expected": 4
+            "jumps_expected": 4.0
           }
         ],
         "width": 1148.0,
@@ -546,6 +975,94 @@
         "z_min": -182.2
       },
       "level_05": {
+        "encounters": [
+          {
+            "closed": true,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "SHIELD_ROCK"
+              }
+            ],
+            "id": "L5Q1",
+            "tier": "boss"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 3,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 3,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L5E1",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L5E2",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L5E3",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 1,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 1,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L5E4",
+            "tier": "common"
+          },
+          {
+            "closed": false,
+            "enemies": [
+              {
+                "count": 2,
+                "type": "BASIC_MELEE_SUN"
+              },
+              {
+                "count": 2,
+                "type": "BASIC_RANGE_MOON"
+              }
+            ],
+            "id": "L5E5",
+            "tier": "common"
+          }
+        ],
         "height": 1420.0,
         "image": "maps/level_05.webp",
         "markers": [

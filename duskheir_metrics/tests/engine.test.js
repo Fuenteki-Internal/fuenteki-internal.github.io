@@ -26,6 +26,7 @@ const SCRIPTS = [
   'js/config/event_dictionary.js',
   'js/config/kpi_config.js',
   'js/config/kpi_meta.js',
+  'js/config/level_maps.js',
   'js/engine/stats.js',
   'js/engine/status.js',
   'js/engine/quality.js',

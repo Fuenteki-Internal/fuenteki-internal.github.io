@@ -119,7 +119,7 @@
   // its subsections do.
 
   /** A Lab chart as a numbered figure: label and title above, note and source below. */
-  function figure(ctx, block, source) {
+  function figure(ctx, block, source, sourceText) {
     if (!block || !block.querySelector) return null;
     ctx.figure++;
     const caption = block.querySelector('figcaption');
@@ -131,7 +131,7 @@
       { class: 'rep-figure' },
       h('p', { class: 'rep-label' }, h('strong', null, t('rep.figure', { n: ctx.figure })), h('em', null, title)),
       block,
-      h('p', { class: 'rep-note' }, h('em', null, t('rep.note') + '.'), ' ', note ? note + ' ' : '', source && source.length ? [t('rep.sourceEvents') + ' ', eventCodes(source), '.'] : t('rep.sourceOwn'))
+      h('p', { class: 'rep-note' }, h('em', null, t('rep.note') + '.'), ' ', note ? note + ' ' : '', source && source.length ? [t('rep.sourceEvents') + ' ', eventCodes(source), '.'] : sourceText || t('rep.sourceOwn'))
     );
   }
 
@@ -410,9 +410,27 @@
       pillars.map((pillar, i) => {
         const number = '3.' + (i + 1);
         const ids = out.order.filter((id) => DH.kpiMeta.kpis[id].pillar === pillar);
-        return subsection(ctx, number, pick(DH.kpiMeta.pillars[pillar]) + ': ' + pick(DH.kpiMeta.pillars[pillar].objective).replace(/^O\d+\.\s*/, ''), ids.map((id, k) => kpiSubsection(ctx, number + '.' + (k + 1), id, groups)));
+        return subsection(ctx, number, pick(DH.kpiMeta.pillars[pillar]) + ': ' + pick(DH.kpiMeta.pillars[pillar].objective).replace(/^O\d+\.\s*/, ''), () => [
+          pillar === 'combat' ? rosterIntro(ctx) : null,
+          ids.map((id, k) => kpiSubsection(ctx, number + '.' + (k + 1), id, groups)),
+        ]);
       }),
     ]);
+  }
+
+  /**
+   * The enemies of the game (figure) and the composition and outcome of every encounter
+   * (table), before the combat indicators that refer to them.
+   */
+  function rosterIntro(ctx) {
+    if (!DH.ui.roster.available()) return null;
+    const c = DH.ui.roster.catalog();
+    const elite = c.encounters.filter((e) => e.tier === 'elite').map((e) => e.id);
+    return [
+      para(t('rep.roster.p1', { figure: ctx.figure + 1, table: ctx.table + 1, n: num(c.encounters.length, 0), enemies: num(c.types.length, 0), elite: num(elite.length, 0), list: listText(elite) })),
+      figure(ctx, DH.ui.roster.rosterBlock(), [], t('rep.roster.source')),
+      table(ctx, t('roster.composition'), DH.ui.roster.compositionHeaders(), DH.ui.roster.compositionRows(ctx.state), t('rep.roster.tableNote'), 'roster-table'),
+    ];
   }
 
   function comparisonSection(ctx, number) {
