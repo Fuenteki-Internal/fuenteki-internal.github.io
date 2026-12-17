@@ -243,7 +243,7 @@
       body: [
         h(
           'div',
-          { class: 'slide-cols' },
+          { class: 'sample-layout' },
           h(
             'div',
             { class: 'sample-stats' },
@@ -254,7 +254,7 @@
             n < minPlayers ? h('p', { class: 'slide-note' }, t('provisional', { n: minPlayers }) + '. ' + t('lab.provisionalNote')) : null
           ),
           fitBox(
-            'slide-fig',
+            'slide-fig fit-grow',
             h(
               'div',
               { class: 'viz-stack' },

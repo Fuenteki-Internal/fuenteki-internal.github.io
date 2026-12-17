@@ -2274,6 +2274,19 @@ tr.row-changed td:first-child {
   grid-column: 1 / -1;
 }
 
+/* Sample slide: the four figures in a row, the levels chart below. */
+.sample-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sample-layout .sample-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .viz-stack {
   display: grid;
   gap: 16px;
@@ -3780,7 +3793,8 @@ html.lightbox-open {
   .flow,
   .flow-checks,
   .cover-facts,
-  .sample-stats {
+  .sample-stats,
+  .sample-layout .sample-stats {
     grid-template-columns: minmax(0, 1fr);
   }
 
