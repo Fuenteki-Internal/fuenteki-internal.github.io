@@ -268,7 +268,7 @@
     }
     const points = [...byOrdinal.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([n, list]) => ({ n, attempts: list.length, deathRate: rate(list.filter((a) => a.outcome === 'death').length, list.length), healthLost: S.mean(list.map((a) => a.healthLost)) }))
+      .map(([n, list]) => ({ n, attempts: list.length, deathRate: rate(list.filter((a) => a.outcome === 'death').length, list.length) }))
       .filter((p) => p.attempts >= 5);
     const encs = new Map();
     for (const a of att.filter((a) => a.tier === 'elite' && a.first)) {
@@ -282,12 +282,25 @@
     return {
       points,
       first: points[0] || null,
-      later: points.length > 1 ? { deathRate: S.mean(points.slice(1).map((p) => p.deathRate)), healthLost: S.mean(points.slice(1).map((p) => p.healthLost)) } : null,
+      // Health lost is not compared: combat_started does not record the health a fight starts with.
+      later: points.length > 1 ? { deathRate: S.mean(points.slice(1).map((p) => p.deathRate)) } : null,
       byEncounter,
       hardest: byEncounter[0] || null,
       firstMet: [...encs.values()].sort((a, b) => U.naturalCompare(a.level + a.enc, b.level + b.enc))[0] || null,
       firstLevel: firstEncounter.length ? firstEncounter[0].level : null,
     };
+  }
+
+  /**
+   * Fights whose damage does not match the health a player had: deaths with less damage than the
+   * maximum health (the fight started with health missing) and victories with as much damage as
+   * the maximum health or more (the player healed). combat_started does not record the health.
+   */
+  function healthGaps(att) {
+    const known = att.filter((a) => finite(a.healthLost));
+    const wins = known.filter((a) => a.outcome === 'victory');
+    const deaths = known.filter((a) => a.outcome === 'death');
+    return { wins: wins.length, winsOver: wins.filter((a) => a.healthLost >= 100).length, deaths: deaths.length, deathsUnder: deaths.filter((a) => a.healthLost < 100).length };
   }
 
   function dusk(x, att) {
@@ -663,7 +676,7 @@
     if (f.tiers.elite.attempts) out.push({ id: 'twoSteps', objective: 'O1', sources: ['C01', 'C03', 'C02', 'combat_ended', 'player_died_in_combat', 'player_damaged_in_combat', 'catalog'] });
     if (f.bottleneck.worst) out.push({ id: 'bottleneck', objective: 'O1 · O3 · O4', sources: ['C01', 'PL01', 'PL02', 'P06', 'level_started', 'player_died_exploration', 'platforming_section_ended'] });
     if (f.zones.top.length) out.push({ id: 'zones', objective: 'O1 · O3 · O4', sources: ['C01', 'PL01', 'PL02', 'E02', 'player_died_in_combat', 'player_died_exploration', 'player_damaged_exploration', 'platforming_section_ended', 'session_ended'] });
-    if (f.elite.points.length > 1) out.push({ id: 'eliteLearning', objective: 'O1', sources: ['C01', 'C03', 'combat_ended', 'catalog'] });
+    if (f.elite.points.length > 1) out.push({ id: 'eliteLearning', objective: 'O1', sources: ['C01', 'combat_ended', 'catalog'] });
     if (f.dusk.attempts) out.push({ id: 'dusk', objective: 'O1', sources: ['C06', 'C01', 'dusk_executed', 'combat_ended', 'config'] });
     if (f.dodge.windows) out.push({ id: 'dodge', objective: 'O1', sources: ['C04', 'C05', 'dodge_window_resolved', 'player_damaged_in_combat', 'skill_gate_resolved'] });
     if (f.funnel.started) out.push({ id: 'funnel', objective: 'O4', sources: ['P06', 'C01', 'level_started', 'session_ended', 'player_died_in_combat', 'player_died_exploration'] });
@@ -685,6 +698,7 @@
       tiers: tiers(x, att),
       curve: curve(x, att),
       elite: eliteLearning(x, att),
+      health: healthGaps(att),
       dusk: dusk(x, att),
       dodge: dodge(x),
       skills: skills(x),

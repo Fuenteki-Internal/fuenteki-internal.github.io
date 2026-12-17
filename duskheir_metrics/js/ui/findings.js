@@ -270,13 +270,13 @@
       };
     },
 
-    eliteLearning(f) {
+    eliteLearning(f, r) {
       const E = f.elite;
       const T = f.tiers;
       const pts = E.points;
       return {
         title: t('fd.eliteLearning.title'),
-        lead: t('fd.eliteLearning.lead', { lost1: pct0(E.first.healthLost), death1: pct0(E.first.deathRate), lost2: pct0(E.later.healthLost), death2: pct0(E.later.deathRate) }),
+        lead: t('fd.eliteLearning.lead', { death1: pct0(E.first.deathRate), death2: pct0(E.later.deathRate), common: pct0(T.common.firstDeathRate) }),
         reading: t('fd.eliteLearning.reading', { common: pct0(T.common.retryWin), boss: pct0(T.boss.retryWin), elite: pct0(T.elite.retryWin), hardest: E.hardest ? DH.ui.roster.encounterName(E.hardest.enc, true) : '–', rate: E.hardest ? pct0(E.hardest.rate) : '–' }),
         stats: [stat(pct0(T.common.retryWin), t('fd.stat.retryCommon')), stat(pct0(T.elite.retryWin), t('fd.stat.retryElite')), stat(pct0(T.boss.retryWin), t('fd.stat.retryBoss'))],
         block: () =>
@@ -284,10 +284,9 @@
             t('fd.eliteLearning.chart'),
             t('fd.eliteLearning.chart.cap'),
             V.lineChart({
-              series: [
-                { name: t('fd.series.death'), points: pts.map((p) => ({ x: p.n, y: p.deathRate })) },
-                { name: t('fd.series.lost'), points: pts.map((p) => ({ x: p.n, y: p.healthLost })) },
-              ],
+              series: [{ name: t('fd.series.death'), points: pts.map((p) => ({ x: p.n, y: p.deathRate })) }],
+              band: r.C01 ? r.C01.range : null,
+              refs: [{ label: t('fd.eliteLearning.commonRef'), value: T.common.firstDeathRate }],
               markers: true,
               integerX: true,
               formatX: (v) => t('fd.eliteN', { n: num(v, 0) }),
@@ -620,6 +619,7 @@
   function limitations(f, state) {
     const items = [];
     if (f.tiers.elite.attempts || f.tiers.boss.attempts) items.push(t('fd.limits.elite'));
+    if (f.health && f.health.wins) items.push(t('fd.limits.health', { over: num(f.health.winsOver, 0), wins: num(f.health.wins, 0), under: num(f.health.deathsUnder, 0), deaths: num(f.health.deaths, 0) }));
     if (f.dodge.trapWindows) items.push(t('fd.limits.traps', { n: num(f.dodge.trapWindows, 0) }));
     if (f.exploration.levelsUnderTime.length) items.push(t('fd.limits.time', { list: listText(f.exploration.levelsUnderTime.map(level)) }));
     items.push(t('fd.limits.assoc'), t('fd.limits.person'));
