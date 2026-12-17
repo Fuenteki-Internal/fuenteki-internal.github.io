@@ -760,6 +760,11 @@
     printing = true;
     html.dataset.theme = 'day';
     html.classList.add('pres-printing');
+    // The print dialog takes its paper from the default page, which is the A4 portrait page of
+    // the report; a landscape slide would come out turned and shrunk inside it, with the
+    // browser header and footer in the margins. While printing, every page is a slide.
+    const pageStyle = h('style', { id: 'pres-page-size' }, '@page { size: 1280px 720px; margin: 0; }');
+    root.document.head.appendChild(pageStyle);
     root.document.title = 'Duskheir · ' + t('nav.presentation');
     stage.classList.remove('fluid');
     stage.style.height = '';
@@ -774,6 +779,7 @@
       if (!printing) return;
       printing = false;
       html.classList.remove('pres-printing');
+      pageStyle.remove();
       if (theme) html.dataset.theme = theme;
       root.document.title = title;
       if (current) {
