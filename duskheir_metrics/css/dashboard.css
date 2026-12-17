@@ -2794,6 +2794,210 @@ tr.row-changed td:first-child {
   line-height: 1.3;
 }
 
+/* Critical zones as a picture: a ringed map and one card per zone. */
+.zones-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.zones-figure {
+  position: relative;
+  margin: 0;
+}
+
+.zones-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.zones-map-shade {
+  fill: #0b0820;
+  opacity: 0.32;
+}
+
+[data-theme='day'] .zones-map-shade {
+  opacity: 0.12;
+}
+
+.zones-dot {
+  opacity: 0.85;
+  stroke: #0b0820;
+  stroke-width: 0.3;
+}
+
+.zones-ring {
+  fill: none;
+  stroke: #fdd62e;
+}
+
+.zones-ring-halo {
+  fill: rgba(253, 214, 46, 0.1);
+  stroke: rgba(11, 8, 32, 0.55);
+}
+
+.zones-badge {
+  fill: #fdd62e;
+  stroke: #14112b;
+  stroke-width: 0.6;
+}
+
+.zones-badge-text {
+  fill: #14112b;
+  font-weight: 800;
+}
+
+.zones-map-level {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(11, 8, 32, 0.78);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.zones-side {
+  display: grid;
+  gap: 12px;
+}
+
+.zone-cards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zone-card {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.zone-num {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fdd62e;
+  color: #14112b;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.zone-card-away .zone-num {
+  background: transparent;
+  border: 2px dashed #fdd62e;
+  color: var(--text);
+}
+
+.zone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 15px;
+}
+
+.zone-level,
+.zone-players {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.zone-players {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.zone-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.zone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 11px 2px 3px;
+  border: 1.5px solid var(--kind);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kind) 16%, transparent);
+  font-size: 17px;
+}
+
+.zone-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--kind);
+}
+
+.zone-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.zones-legend .zone-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.zones-legend .zone-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.zones-icon-disc {
+  fill: #14112b;
+  stroke-width: 0.8;
+}
+
+img.zone-icon-enemy {
+  object-fit: contain;
+}
+
+.zones-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.zones-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zones-legend-ring-mark {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fdd62e;
+  border-radius: 50%;
+}
+
 .zones-table td:nth-child(2) {
   white-space: nowrap;
 }
@@ -3555,6 +3759,10 @@ html.lightbox-open {
   }
 
   .results-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zones-visual {
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -429,6 +429,159 @@
   }
   // endregion
 
+  // region Zones as a picture
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ENEMY_ICON = { eliteDeath: 'CRYSTAL_ROCK_MOON', bossDeath: 'SHIELD_ROCK', combatDeath: 'BASIC_MELEE_SUN' };
+  // Glyphs on a 24 x 24 grid for what has no enemy: spikes, a fall, a section flag and a quit.
+  const GLYPH = {
+    trap: [['path', { d: 'M1 21 L5.5 7 L10 21 Z M8 21 L12.5 4 L17 21 Z M15 21 L19 9 L23 21 Z', fill: 'currentColor' }]],
+    fall: [['path', { d: 'M2 7 H11 V22', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }], ['path', { d: 'M17.5 3 V18 M13 13.5 L17.5 18 L22 13.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]],
+    sectionFail: [['path', { d: 'M5 2 V22', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linecap': 'round' }], ['path', { d: 'M6 3 H19 L15.5 8 L19 13 H6 Z', fill: 'currentColor' }]],
+    quit: [['path', { d: 'M4 3 H14 V21 H4 Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }], ['path', { d: 'M10 12 H22 M18.5 8.5 L22 12 L18.5 15.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]],
+  };
+  // The groups a zone is told with: both trap kinds read as one.
+  const ZONE_GROUPS = [
+    { key: 'eliteDeath', kinds: ['eliteDeath'], series: MAP_SERIES.eliteDeath },
+    { key: 'bossDeath', kinds: ['bossDeath'], series: MAP_SERIES.bossDeath },
+    { key: 'combatDeath', kinds: ['combatDeath'], series: MAP_SERIES.combatDeath },
+    { key: 'trap', kinds: ['trapHit', 'trapDeath'], series: MAP_SERIES.trapHit },
+    { key: 'fall', kinds: ['fall'], series: MAP_SERIES.fall },
+    { key: 'sectionFail', kinds: ['sectionFail'], series: MAP_SERIES.sectionFail },
+    { key: 'quit', kinds: ['quit'], series: MAP_SERIES.quit },
+  ];
+  const GROUP_OF = Object.fromEntries(ZONE_GROUPS.flatMap((g) => g.kinds.map((k) => [k, g])));
+
+  function sv(tag, attrs, children) {
+    const el = root.document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) el.setAttribute(k, String(v));
+    for (const c of children || []) if (c) el.appendChild(c);
+    return el;
+  }
+
+  function groupLabel(g) {
+    return g.key === 'trap' ? t('fd.zones.kind.trap') : t('fd.mapkind.' + g.key);
+  }
+
+  /** The icon of an event group: the enemy for deaths in combat, a glyph for the rest. */
+  function zoneIcon(g) {
+    if (ENEMY_ICON[g.key]) return h('img', { class: 'zone-icon zone-icon-enemy', src: 'maps/enemies/' + ENEMY_ICON[g.key] + '.png', alt: '' });
+    return h('span', { class: 'zone-icon' }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, GLYPH[g.key].map(([tag, attrs]) => sv(tag, attrs))));
+  }
+
+  function zoneCount(z, g) {
+    return g.kinds.reduce((a, k) => a + (z.counts[k] || 0), 0);
+  }
+
+  /** Radius that holds most of the events of a zone, in metres. */
+  function zoneRadius(z) {
+    const d = z.points.map((p) => Math.hypot(p.x - z.x, p.z - z.z)).sort((a, b) => a - b);
+    const p80 = d.length ? d[Math.min(d.length - 1, Math.floor(d.length * 0.8))] : 0;
+    return Math.max(9, Math.min(26, p80 + 3));
+  }
+
+  /** The map of one level cropped around its critical zones, each one ringed and numbered. */
+  function zonesMapSvg(f, lv) {
+    const map = DH.levelMaps.levels[lv.level];
+    const rings = lv.zones.map(({ n, zone }) => ({ n, zone, r: zoneRadius(zone) }));
+    const pad = 22;
+    let x0 = Math.min(...rings.map((r) => r.zone.x - r.r)) - pad;
+    let x1 = Math.max(...rings.map((r) => r.zone.x + r.r)) + pad;
+    let z0 = Math.min(...rings.map((r) => r.zone.z - r.r)) - pad;
+    let z1 = Math.max(...rings.map((r) => r.zone.z + r.r)) + pad;
+    // Widen the shorter side to a 3:2 frame, then keep it inside the map.
+    const aspect = 1.5;
+    if ((x1 - x0) / (z1 - z0) < aspect) {
+      const grow = (z1 - z0) * aspect - (x1 - x0);
+      x0 -= grow / 2;
+      x1 += grow / 2;
+    } else {
+      const grow = (x1 - x0) / aspect - (z1 - z0);
+      z0 -= grow / 2;
+      z1 += grow / 2;
+    }
+    const shift = (a, b, lo, hi) => (b - a >= hi - lo ? [lo, hi] : a < lo ? [lo, lo + (b - a)] : b > hi ? [hi - (b - a), hi] : [a, b]);
+    [x0, x1] = shift(x0, x1, map.x_min, map.x_max);
+    [z0, z1] = shift(z0, z1, map.z_min, map.z_max);
+    const u = (x1 - x0) / 800; // metres per pixel of an 800-wide picture
+    const points = f.zones.all.filter((z) => z.level === lv.level).flatMap((z) => z.points);
+    const svg = sv('svg', { viewBox: [x0, z0, x1 - x0, z1 - z0].join(' '), class: 'zones-map', role: 'img', 'aria-label': t('fd.zones.map', { level: level(lv.level) }) }, [
+      sv('image', { href: map.image, x: map.x_min, y: map.z_min, width: map.x_max - map.x_min, height: map.z_max - map.z_min, preserveAspectRatio: 'none', class: 'zones-map-img' }),
+      sv('rect', { x: x0, y: z0, width: x1 - x0, height: z1 - z0, class: 'zones-map-shade' }),
+    ]);
+    for (const p of points) {
+      const g = GROUP_OF[p.kind];
+      if (g) svg.appendChild(sv('circle', { cx: p.x, cy: p.z, r: 3.2 * u, class: 'zones-dot', style: 'fill:' + V.seriesColor(g.series) }));
+    }
+    for (const { n, zone, r } of rings) {
+      svg.appendChild(sv('circle', { cx: zone.x, cy: zone.z, r, class: 'zones-ring-halo', 'stroke-width': 9 * u }));
+      svg.appendChild(sv('circle', { cx: zone.x, cy: zone.z, r, class: 'zones-ring', 'stroke-width': 4 * u }));
+      const bx = zone.x - r * 0.72;
+      const bz = zone.z - r * 0.72;
+      svg.appendChild(sv('circle', { cx: bx, cy: bz, r: 17 * u, class: 'zones-badge' }));
+      const text = sv('text', { x: bx, y: bz + 6.5 * u, 'text-anchor': 'middle', class: 'zones-badge-text', 'font-size': 19 * u });
+      text.textContent = String(n);
+      svg.appendChild(text);
+      // The main problem of the zone, as an icon on the opposite side of the ring.
+      const top = ZONE_GROUPS.map((g) => [g, zoneCount(zone, g)]).sort((a, b) => b[1] - a[1])[0];
+      if (top && top[1] > 0) svg.appendChild(mapIcon(top[0], zone.x + r * 0.74, zone.z + r * 0.74, 22 * u));
+    }
+    return svg;
+  }
+
+  /** An event group drawn on the map: the enemy, or its glyph on a dark disc. */
+  function mapIcon(g, cx, cz, rr) {
+    const color = V.seriesColor(g.series);
+    const disc = sv('circle', { cx, cy: cz, r: rr, class: 'zones-icon-disc', style: 'stroke:' + color });
+    if (ENEMY_ICON[g.key]) {
+      const s = rr * 1.7;
+      return sv('g', { class: 'zones-icon' }, [disc, sv('image', { href: 'maps/enemies/' + ENEMY_ICON[g.key] + '.png', x: cx - s / 2, y: cz - s / 2, width: s, height: s })]);
+    }
+    const s = rr * 1.15;
+    return sv('g', { class: 'zones-icon', style: 'color:' + color }, [disc, sv('svg', { x: cx - s / 2, y: cz - s / 2, width: s, height: s, viewBox: '0 0 24 24' }, GLYPH[g.key].map(([tag, attrs]) => sv(tag, attrs)))]);
+  }
+
+  /** The critical zones told with pictures: the ringed map and one card per zone with its events. */
+  function zonesVisual(f) {
+    const levels = zoneLevels(f);
+    const main = levels.slice().sort((a, b) => b.zones.length - a.zones.length)[0];
+    const hasMap = main && DH.levelMaps && DH.levelMaps.levels && DH.levelMaps.levels[main.level];
+    const used = ZONE_GROUPS.filter((g) => f.zones.top.some((z) => zoneCount(z, g) > 0));
+    const card = (z, i) =>
+      h(
+        'li',
+        { class: 'zone-card' + (main && z.level !== main.level ? ' zone-card-away' : '') },
+        h('span', { class: 'zone-num' }, String(i + 1)),
+        h(
+          'div',
+          { class: 'zone-body' },
+          h('div', { class: 'zone-head' }, h('strong', null, zoneLabel(z)), h('span', { class: 'zone-level' }, level(z.level)), h('span', { class: 'zone-players' }, count('fd.zones.players', z.players))),
+          h(
+            'div',
+            { class: 'zone-chips' },
+            used.filter((g) => zoneCount(z, g) > 0).map((g) => h('span', { class: 'zone-chip', style: '--kind:' + V.seriesColor(g.series), title: groupLabel(g) }, zoneIcon(g), h('strong', null, num(zoneCount(z, g), 0))))
+          )
+        )
+      );
+    const legend = h(
+      'ul',
+      { class: 'zones-legend' },
+      used.map((g) => h('li', { style: '--kind:' + V.seriesColor(g.series) }, zoneIcon(g), h('span', null, groupLabel(g)))),
+      h('li', { class: 'zones-legend-ring' }, h('span', { class: 'zones-legend-ring-mark', 'aria-hidden': 'true' }), h('span', null, t('fd.zones.ringLegend')))
+    );
+    return h(
+      'div',
+      { class: 'zones-visual' },
+      h(
+        'div',
+        { class: 'zones-side' },
+        h('figure', { class: 'zones-figure' }, hasMap ? zonesMapSvg(f, main) : null, hasMap ? h('figcaption', { class: 'zones-map-level' }, level(main.level)) : null),
+        legend
+      ),
+      h('ol', { class: 'zone-cards' }, f.zones.top.map(card))
+    );
+  }
+  // endregion
+
   // region Next steps
   function stepParams(s) {
     const p = s.params;
@@ -476,5 +629,5 @@
   // endregion
 
   DH.ui = DH.ui || {};
-  DH.ui.findings = { of, card, statusChip, verdictTable, conclusionText, overallText, objectiveName, matrixTable, zonesTable, zoneLevels, zoneMap, stepsTable, limitations, STATUS_CLASS };
+  DH.ui.findings = { of, card, statusChip, verdictTable, conclusionText, overallText, objectiveName, matrixTable, zonesTable, zonesVisual, zoneLevels, zoneMap, stepsTable, limitations, STATUS_CLASS };
 })(typeof window !== 'undefined' ? window : globalThis);

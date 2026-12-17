@@ -570,7 +570,7 @@
           kicker,
           title: c.title,
           source: c.source,
-          body: fitBox('', c.table),
+          body: item.id === 'zones' ? fitBox('slide-zones', DH.ui.findings.zonesVisual(f)) : fitBox('', c.table),
         });
         for (const lv of DH.ui.findings.zoneLevels(f)) {
           const block = DH.ui.findings.zoneMap(f, lv);
