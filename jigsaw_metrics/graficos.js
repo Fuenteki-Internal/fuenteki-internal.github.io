@@ -54,6 +54,12 @@ function apiladas(w,N,filas,o){if(!filas.length)return vacio(w);const e=eje(N,w)
 function segmentos(w,N,filas,o){if(!filas.length)return vacio(w);const e=eje(N,w),H=o.alto||250,y=v=>H-v/100*(H-22);let s=reja(w,y,100,'%');
   for(const r of filas){let a=0;const b=Math.max(5,Math.min(e.an-3,44)),x=e.p[r.id]+(e.an-b)/2;for(const q of r.seg){if(!q.v)continue;const y1=y(a+q.v),h=y(a)-y1;a+=q.v;s+=`<rect x="${x}" y="${y1+1}" width="${b}" height="${Math.max(0,h-2)}" rx="1.5" fill="${q.c}"/>`+zona(e.p[r.id],y1,e.an,h,q.tip)}}
   return svg(w,H+42,s+pieX(N,e,H),'Porcentaje de casos por rango en cada nivel')}
+/* columnas apiladas al 100% sobre categorías sueltas: [{et,n,seg:[{v,c,tip}]}] */
+function apiladasCat(w,it,o={}){if(!it.length)return vacio(w);const H=o.alto||250,y=v=>H-v/100*(H-22),an=Math.min(90,(w-I)/it.length),x0=I;let s=reja(w,y,100,'%');
+  it.forEach((r,i)=>{let a=0;const b=Math.max(6,Math.min(an-6,54)),x=x0+i*an+(an-b)/2;for(const q of r.seg){if(!q.v)continue;const y1=y(a+q.v),h=y(a)-y1;a+=q.v;s+=`<rect x="${x}" y="${y1+1}" width="${b}" height="${Math.max(0,h-2)}" rx="1.5" fill="${q.c}"/>`;if(h>=17&&b>=30)s+=txt(x+b/2,y1+h/2+4,f(q.v,0)+'%',{a:'middle',t:11,p:700,c:q.t});s+=zona(x0+i*an,y1,an,h,q.tip)}s+=txt(x+b/2,H+16,r.et,{a:'middle'})+(an>=34?txt(x+b/2,H+31,r.n,{a:'middle',t:10}):'')});
+  return svg(w,H+52,s+txt(x0,H+48,o.pie||'',{t:12}),o.nom||'Distribución por oleada')}
+/* escala de impactos de Slam: 0 en gris y después un mismo color cada vez más intenso */
+const escalaN=i=>i?`rgb(${mezcla([0,.28,.5,.75,1][i])})`:S.C.nd,sobreN=i=>{if(!i)return'#15202b';const q=mezcla([0,.28,.5,.75,1][i]);return q[0]*.3+q[1]*.59+q[2]*.11>140?'#15202b':'#ffffff'};
 /* un círculo por cantidad, con el tamaño según cuántos jugadores hay: r.pts=[{v,n,c,tip}] */
 function circulos(w,N,filas,o){if(!filas.length)return vacio(w);const H=o.alto||250,{e,y,s:s0}=base(w,N,filas,{...o,alto:H-14}),M=Math.max(...filas.flatMap(r=>r.pts.map(p=>p.n))),R=Math.min(12,Math.max(4,e.an/2-1));let s=s0;
   for(const r of filas)for(const p of r.pts){const x=e.p[r.id]+e.an/2,q=Math.max(3,R*Math.sqrt(p.n/M));s+=`<circle cx="${x}" cy="${y(p.v)}" r="${q.toFixed(1)}" fill="${p.c}" stroke="${S.C.bg}" stroke-width="1.5"/>`+zona(e.p[r.id],y(p.v)-10,e.an,20,p.tip)}
@@ -95,5 +101,5 @@ function franja(w,it,cortes,bandas,o={}){if(!it.length)return vacio(w);const H=o
   s+=`<path d="M20 ${H}H${w-20}" stroke="${S.C.sua}"/>`;for(let i=0;i<=4;i++)s+=txt(X(m*i/4),H+16,f(m*i/4)+(i===4?(o.suf||''):''),{a:i===4?'end':'middle'});
   const pu=[];[...it].sort((a,b)=>a.valor-b.valor).forEach(r=>{const x=X(r.valor);let n=0;while(pu.some(p=>p.n===n&&Math.abs(p.x-x)<13))n++;pu.push({x,n});const y=H-12-n*14;s+=`<circle cx="${x}" cy="${y}" r="6" fill="${r.c}" stroke="${S.C.bg}" stroke-width="1.5"/>`+zona(x-7,y-7,14,14,r.tip)});
   return svg(w,H+24,s,'Cada punto es un caso')}
-return {PAL,S,esc,f,col,tono,glifo,ico,txt,columnas,linea,puntos,paneles,apiladas,segmentos,circulos,lineasE,calor,cats,barrasH,torta,franja,lindo};
+return {PAL,S,esc,f,col,tono,glifo,ico,txt,columnas,linea,puntos,paneles,apiladas,segmentos,circulos,apiladasCat,escalaN,sobreN,lineasE,calor,cats,barrasH,torta,franja,lindo};
 })();
