@@ -26,20 +26,21 @@ function base(w,N,filas,o){const H=o.alto||230,e=eje(N,w),m=o.max||lindo(Math.ma
   return{H,e,m,y,s:z+reja(w,y,m,o.suf||''),lim:L.length?`<path d="${L.join('')}" stroke="${S.C.ok}" stroke-width="1.5" fill="none"/><path d="${L.join('')}" stroke="${S.C.bg}" stroke-width=".6" fill="none"/>`:''}}
 const marcaMax=(filas)=>{const t=Math.max(...filas.map(r=>r.valor||0));return t>0?filas.find(r=>r.valor===t):null};
 /* etiquetas con el valor: la del máximo, o las que elija o.marcas; si dos se tocan, una sube */
-const marcar=(filas,o,px,py)=>{const q=o.marcas?filas.filter(o.marcas):[marcaMax(filas)].filter(Boolean),p=[];return q.sort((a,b)=>a.valor-b.valor).map(r=>{const t=f(r.valor,o.dec??1)+(o.suf||''),x=px(r),a=t.length*4.2+2;let y=py(r);while(p.some(k=>Math.abs(k.x-x)<k.a+a&&Math.abs(k.y-y)<14))y-=3;p.push({x,y,a});return txt(x,y,t,{a:'middle',p:700,t:13,c:S.C.ink}).replace('<text ',`<text paint-order="stroke" stroke="${S.C.bg}" stroke-width="3" stroke-linejoin="round" `)}).join('')};
+const marcar=(filas,o,px,py,an)=>{if(o.todas&&an>=20)return filas.map(r=>txt(px(r),py(r)+1,f(r.valor,0),{a:'middle',p:700,t:11,c:S.C.ink})).join('');const q=o.marcas?filas.filter(o.marcas):[marcaMax(filas)].filter(Boolean),p=[];return q.sort((a,b)=>a.valor-b.valor).map(r=>{const t=f(r.valor,o.dec??1)+(o.suf||''),x=px(r),a=t.length*4.2+2;let y=py(r);while(p.some(k=>Math.abs(k.x-x)<k.a+a&&Math.abs(k.y-y)<14))y-=3;p.push({x,y,a});return txt(x,y,t,{a:'middle',p:700,t:13,c:S.C.ink}).replace('<text ',`<text paint-order="stroke" stroke="${S.C.bg}" stroke-width="3" stroke-linejoin="round" `)}).join('')};
 function columnas(w,N,filas,o={}){if(!filas.length)return vacio(w);const{H,e,y,lim,s:s0}=base(w,N,filas,o);let s=s0;
   for(const r of filas){const x=e.p[r.id];if(x==null)continue;const b=Math.max(5,Math.min(e.an-3,44)),bx=x+(e.an-b)/2,yy=y(r.valor||0),c=(o.color||tono)(r);
     s+=barra(bx,yy,b,H-yy,c);if(!r.valor)s+=`<rect x="${bx}" y="${H-2}" width="${b}" height="2" fill="${c}"/>`}
-  s+=marcar(filas.filter(r=>e.p[r.id]!=null),o,r=>e.p[r.id]+e.an/2,r=>y(r.valor||0)-6);
+  s+=marcar(filas.filter(r=>e.p[r.id]!=null),o,r=>e.p[r.id]+e.an/2,r=>y(r.valor||0)-6,e.an);
   return svg(w,H+42,s+lim+filas.map(r=>e.p[r.id]==null?'':zona(e.p[r.id],0,e.an,H,o.tip(r))).join('')+pieX(N,e,H),'Columnas por nivel')}
 function linea(w,N,filas,o={}){if(!filas.length)return vacio(w);const{H,e,y,s:s0}=base(w,N,filas,o);let s=s0;const px=r=>e.p[r.id]+e.an/2;
   for(const M of e.Ms){const q=filas.filter(r=>r.memoria===M);if(!q.length)continue;const d=q.map((r,i)=>(i?'L':'M')+px(r)+' '+y(r.valor||0)).join('');if(o.area)s+=`<path d="${d}L${px(q[q.length-1])} ${H}L${px(q[0])} ${H}Z" fill="${S.C.base}" opacity=".16"/>`;s+=`<path d="${d}" fill="none" stroke="${S.C.base}" stroke-width="2.5" stroke-linejoin="round"/>`}
   for(const r of filas){const c=(o.color||tono)(r);s+=`<circle cx="${px(r)}" cy="${y(r.valor||0)}" r="5.5" fill="${c}" stroke="${S.C.bg}" stroke-width="2"/>`;s+=zona(e.p[r.id],0,e.an,H,o.tip(r))}
-  s+=marcar(filas,o,px,r=>y(r.valor||0)-11);
+  const ba=(r,i)=>{const v=j=>filas[j]&&filas[j].memoria===r.memoria?filas[j].valor:-1;return v(i-1)>r.valor&&v(i+1)>r.valor}; // en un pozo de la línea el número va debajo
+  s+=marcar(filas,o,px,r=>y(r.valor||0)+(o.todas&&ba(r,filas.indexOf(r))?18:-11),e.an);
   return svg(w,H+42,s+pieX(N,e,H),'Línea por nivel')}
 function puntos(w,N,filas,o={}){if(!filas.length)return vacio(w);const{H,e,y,s:s0}=base(w,N,filas,o);let s=s0;
   for(const r of filas){const x=e.p[r.id]+e.an/2,c=(o.color||tono)(r),yy=y(r.valor||0);s+=`<path d="M${x} ${H}V${yy}" stroke="${c}" stroke-width="2.5"/><circle cx="${x}" cy="${yy}" r="${Math.min(8,e.an*.36)}" fill="${c}"/>`;s+=zona(e.p[r.id],0,e.an,H,o.tip(r))}
-  s+=marcar(filas,o,r=>e.p[r.id]+e.an/2,r=>y(r.valor||0)-13);
+  s+=marcar(filas,o,r=>e.p[r.id]+e.an/2,r=>y(r.valor||0)-13,e.an);
   return svg(w,H+42,s+pieX(N,e,H),'Puntos por nivel')}
 /* un panel por enemigo */
 function paneles(w,N,filas,o={}){if(!filas.length)return vacio(w);let s='',y0=0;const vis=TIPOS.filter(t=>filas.some(r=>r.enemigo===t)),m=o.max||lindo(Math.max(0,...filas.map(r=>r.valor||0))),e=eje(N,w),H=o.alto?Math.max(40,(o.alto-vis.length*38)/vis.length):76;
@@ -99,6 +100,12 @@ function torta(w,it,o={}){it=it.filter(x=>x.valor>0);if(!it.length)return vacio(
   it.forEach(x=>{const d=Math.min(x.valor/T,.99999)*Math.PI*2,b=an+d,g=d>Math.PI?1:0;s+=`<path d="M${P(an,R)}A${R} ${R} 0 ${g} 1 ${P(b,R)}${ag?`L${P(b,ag)}A${ag} ${ag} 0 ${g} 0 ${P(an,ag)}Z`:`L${cx} ${cy}Z`}" fill="${x.c}" stroke="${S.C.bg}" stroke-width="2.5" data-tip="${esc(x.tip||x.et)}"/>`;if(d>.35){const c=an+d/2;s+=txt(cx+Math.cos(c)*(ag?(R+ag)/2:R*.68),cy+Math.sin(c)*(ag?(R+ag)/2:R*.68)+5,f(x.valor/T*100,0)+'%',{a:'middle',p:700,t:14,c:x.ct||'#ffffff'})}an=b});
   const lx=cx+R+36,a=Math.min(34,(H-10)/it.length),y0=cy-a*it.length/2,c=Math.floor((w-lx-24)/7.4);it.forEach((x,i)=>{const y=y0+i*a+a/2,t=`${x.et}: ${f(x.valor,o.dec??0)}${o.suf||''}`;s+=`<rect x="${lx}" y="${y-7}" width="14" height="14" rx="4" fill="${x.c}"/>`+txt(lx+22,y+5,t.length>c?t.slice(0,c-1)+'…':t,{t:14,c:S.C.ink})});
   return svg(w,H,s,'Gráfico de torta')}
+/* el nivel de principio a fin: un círculo por oleada con Power-ups, según cuántos salieron, y la marca del promedio. r.pts=[{v,p}] */
+function recorrido(w,it,o={}){if(!it.length)return vacio(w);const a=o.alto?Math.min(34,(o.alto-22)/it.length):22,izq=70,X=v=>izq+v/100*(w-izq-64),H=22+it.length*a;let s='';
+  for(const g of[0,25,50,75,100])s+=`<path d="M${X(g)} 18V${H}" stroke="${S.C.lin}"/>`+txt(X(g),12,g+'%',{a:'middle'});
+  it.forEach((r,i)=>{const y=22+i*a+a/2;s+=txt(izq-12,y+4,r.id,{a:'end',t:a>18?13:a>13?11:9,c:S.C.ink})+`<path d="M${X(0)} ${y}H${X(100)}" stroke="${S.C.lin}" stroke-width="2"/>`;for(const p of r.pts)s+=`<circle cx="${X(p.v)}" cy="${y}" r="${Math.max(2,Math.sqrt(p.p)*a*.46).toFixed(1)}" fill="${S.C.base}" opacity=".55"/>`;
+    s+=`<path d="M${X(r.valor)} ${y-a*.42}V${y+a*.42}" stroke="${S.C.bg}" stroke-width="6"/><path d="M${X(r.valor)} ${y-a*.42}V${y+a*.42}" stroke="${S.C.ink}" stroke-width="3"/>`+txt(w-4,y+4,f(r.valor,0)+'%',{a:'end',p:700,t:a>18?13:a>13?11:9,c:S.C.ink})+zona(0,y-a/2,w,a,r.tip)});
+  return svg(w,H+4,s,'Recorrido de cada nivel, con las oleadas en que aparecen los Power-ups')}
 /* áreas proporcionales: [{et,valor,c,ct,tip}]; cada rectángulo ocupa su parte del total */
 function areas(w,it,o={}){it=it.filter(x=>x.valor>0).sort((a,b)=>b.valor-a.valor);if(!it.length)return vacio(w);const H=o.alto||280,T=it.reduce((a,x)=>a+x.valor,0),k=w*H/T;let x=0,y=0,W=w,h=H,i=0,s='';
   const peor=(q,l)=>{const t=q.reduce((a,r)=>a+r.valor*k,0);return Math.max(...q.map(r=>{const a=r.valor*k;return Math.max(l*l*a/(t*t),t*t/(l*l*a))}))};
@@ -118,5 +125,5 @@ function franja(w,it,cortes,bandas,o={}){if(!it.length)return vacio(w);const H=o
   s+=`<path d="M20 ${H}H${w-20}" stroke="${S.C.sua}"/>`;for(let i=0;i<=4;i++)s+=txt(X(m*i/4),H+16,f(m*i/4)+(i===4?(o.suf||''):''),{a:i===4?'end':'middle'});
   const pu=[];[...it].sort((a,b)=>a.valor-b.valor).forEach(r=>{const x=X(r.valor);let n=0;while(pu.some(p=>p.n===n&&Math.abs(p.x-x)<13))n++;pu.push({x,n});const y=H-12-n*14;s+=`<circle cx="${x}" cy="${y}" r="6" fill="${r.c}" stroke="${S.C.bg}" stroke-width="1.5"/>`+zona(x-7,y-7,14,14,r.tip)});
   return svg(w,H+24,s,'Cada punto es un caso')}
-return {PAL,S,esc,f,col,tono,glifo,ico,txt,columnas,linea,puntos,paneles,apiladas,segmentos,circulos,apiladasCat,escalaN,sobreN,lineasE,calor,cats,barrasH,torta,areas,acumulado,franja,lindo};
+return {PAL,S,esc,f,col,tono,glifo,ico,txt,columnas,linea,puntos,paneles,apiladas,segmentos,circulos,apiladasCat,escalaN,sobreN,lineasE,calor,cats,barrasH,torta,recorrido,areas,acumulado,franja,lindo};
 })();
