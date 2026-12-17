@@ -50,6 +50,14 @@ function apiladas(w,N,filas,o){if(!filas.length)return vacio(w);const e=eje(N,w)
   for(const n of N){let a=0;const b=Math.max(5,Math.min(e.an-3,44)),x=e.p[n.id]+(e.an-b)/2,q=filas.filter(r=>r.id===n.id);for(const t of TIPOS){const r=q.find(r=>r.enemigo===t);if(!r||!r.valor)continue;const y1=y(a+r.valor),h=y(a)-y1;a+=r.valor;s+=`<rect x="${x}" y="${y1+1}" width="${b}" height="${Math.max(0,h-2)}" rx="1.5" fill="${S.C.e[t]}"/>`+zona(e.p[n.id],y1,e.an,h,o.tip(r))}
     const p=q.some(r=>r.tono==='mal')?'mal':q.some(r=>r.tono==='aviso')?'aviso':null;if(p)s+=glifo(p,e.p[n.id]+e.an/2,10,5)}
   return svg(w,H+42,s+pieX(N,e,H),'Distribución apilada por nivel')}
+/* segmentos propios por nivel: r.seg=[{v,c,tip}], en % */
+function segmentos(w,N,filas,o){if(!filas.length)return vacio(w);const e=eje(N,w),H=o.alto||250,y=v=>H-v/100*(H-22);let s=reja(w,y,100,'%');
+  for(const r of filas){let a=0;const b=Math.max(5,Math.min(e.an-3,44)),x=e.p[r.id]+(e.an-b)/2;for(const q of r.seg){if(!q.v)continue;const y1=y(a+q.v),h=y(a)-y1;a+=q.v;s+=`<rect x="${x}" y="${y1+1}" width="${b}" height="${Math.max(0,h-2)}" rx="1.5" fill="${q.c}"/>`+zona(e.p[r.id],y1,e.an,h,q.tip)}}
+  return svg(w,H+42,s+pieX(N,e,H),'Porcentaje de casos por rango en cada nivel')}
+/* un círculo por cantidad, con el tamaño según cuántos jugadores hay: r.pts=[{v,n,c,tip}] */
+function circulos(w,N,filas,o){if(!filas.length)return vacio(w);const H=o.alto||250,{e,y,s:s0}=base(w,N,filas,{...o,alto:H-14}),M=Math.max(...filas.flatMap(r=>r.pts.map(p=>p.n))),R=Math.min(12,Math.max(4,e.an/2-1));let s=s0;
+  for(const r of filas)for(const p of r.pts){const x=e.p[r.id]+e.an/2,q=Math.max(3,R*Math.sqrt(p.n/M));s+=`<circle cx="${x}" cy="${y(p.v)}" r="${q.toFixed(1)}" fill="${p.c}" stroke="${S.C.bg}" stroke-width="1.5"/>`+zona(e.p[r.id],y(p.v)-10,e.an,20,p.tip)}
+  return svg(w,H+42,s+pieX(N,e,H),(o.nom||'Valor de cada caso')+' por nivel')}
 function lineasE(w,N,filas,o){if(!filas.length)return vacio(w);const{H,e,y,s:s0}=base(w,N,filas,{...o,zona:null});let s=s0;
   for(const t of TIPOS)for(const M of e.Ms){const q=filas.filter(r=>r.enemigo===t&&r.memoria===M);if(!q.length)continue;s+=`<path d="${q.map((r,i)=>(i?'L':'M')+(e.p[r.id]+e.an/2)+' '+y(r.valor)).join('')}" fill="none" stroke="${S.C.e[t]}" stroke-width="2.5" stroke-linejoin="round"/>`}
   for(const r of filas){const x=e.p[r.id]+e.an/2;s+=`<circle cx="${x}" cy="${y(r.valor)}" r="4.5" fill="${S.C.e[r.enemigo]}" stroke="${S.C.bg}" stroke-width="1.5"/>`+zona(x-8,y(r.valor)-8,16,16,o.tip(r))}
@@ -87,5 +95,5 @@ function franja(w,it,cortes,bandas,o={}){if(!it.length)return vacio(w);const H=o
   s+=`<path d="M20 ${H}H${w-20}" stroke="${S.C.sua}"/>`;for(let i=0;i<=4;i++)s+=txt(X(m*i/4),H+16,f(m*i/4)+(i===4?(o.suf||''):''),{a:i===4?'end':'middle'});
   const pu=[];[...it].sort((a,b)=>a.valor-b.valor).forEach(r=>{const x=X(r.valor);let n=0;while(pu.some(p=>p.n===n&&Math.abs(p.x-x)<13))n++;pu.push({x,n});const y=H-12-n*14;s+=`<circle cx="${x}" cy="${y}" r="6" fill="${r.c}" stroke="${S.C.bg}" stroke-width="1.5"/>`+zona(x-7,y-7,14,14,r.tip)});
   return svg(w,H+24,s,'Cada punto es un caso')}
-return {PAL,S,esc,f,col,tono,glifo,ico,txt,columnas,linea,puntos,paneles,apiladas,lineasE,calor,cats,barrasH,torta,franja,lindo};
+return {PAL,S,esc,f,col,tono,glifo,ico,txt,columnas,linea,puntos,paneles,apiladas,segmentos,circulos,lineasE,calor,cats,barrasH,torta,franja,lindo};
 })();
