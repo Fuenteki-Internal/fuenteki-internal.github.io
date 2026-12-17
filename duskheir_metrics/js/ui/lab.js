@@ -283,7 +283,46 @@
       V.block(t('lab.pl01.bySection'), t('lab.pl01.bySection.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('lab.expectedJumps') + ': ' + num(x.expectedJumps, 0), value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.pl01.ratio'), pct(x.value)], [t('lab.completed'), num(x.n, 0)], [t('lab.abandonedShare'), pct(x.abandonedShare)], [t('lab.overShare'), pct(x.overShare)]]) })), format: pct, band: r.range, refs: [{ label: t('lab.ref.overRatio'), value: cfg.alarms.over_ratio_pct }] }), table([t('lab.section'), t('lab.expectedJumps'), t('lab.completed'), t('lab.pl01.ratio'), t('lab.abandonedShare')], rows.map((x) => [x.key, x.expectedJumps, x.n, pct(x.value), pct(x.abandonedShare)]))),
       V.block(t('lab.pl01.outcomes'), t('lab.pl01.outcomes.cap'), V.segmented({ items: rows.map((x) => ({ label: x.label, parts: x.outcomes })), keys: OUTCOMES.map((k) => ({ key: k, label: t('outcome.' + k) })) }), table([t('lab.section')].concat(OUTCOMES.map((k) => t('outcome.' + k))), rows.map((x) => [x.key].concat(OUTCOMES.map((k) => x.outcomes[k] || 0))))),
       V.block(t('lab.pl01.hist'), t('lab.pl01.hist.cap'), V.histogram({ values: r.samples || [], format: pct, band: r.range, xLabel: t('lab.pl01.ratio') })),
+      sectionPhotos(rows),
     ];
+  }
+
+  /**
+   * Photo of every platforming section taken with the gameplay camera of its level (generated
+   * in Godot with the level maps), with its legend: level, section, expected jumps and the
+   * outcome of its attempts. The mark shows the exit of the section when it is in frame.
+   */
+  function sectionPhotos(rows) {
+    const levels = (DH.levelMaps && DH.levelMaps.levels) || {};
+    const shots = Object.keys(levels)
+      .sort(DH.util.naturalCompare)
+      .flatMap((level) => (levels[level].sections || []).map((s) => Object.assign({ level }, s)));
+    if (!shots.length) return null;
+    const byId = new Map(rows.map((x) => [x.key, x]));
+    const clamp = (v) => Math.max(4, Math.min(96, v * 100));
+    const cards = shots.map((s) => {
+      const row = byId.get(s.id);
+      const name = levelName(s.level) + ' · ' + s.id.replace(/^level_\d+_/, '').replace(/_/g, ' ');
+      const outcomes = row ? OUTCOMES.filter((k) => row.outcomes[k]).map((k) => t('outcome.' + k) + ' ' + num(row.outcomes[k], 0)) : [];
+      return h(
+        'div',
+        { class: 'small-multiple section-photo' },
+        h(
+          'div',
+          { class: 'section-shot' },
+          h('img', { src: s.image, alt: name }),
+          s.exit ? h('span', { class: 'section-exit', style: 'left:' + clamp(s.exit[0]) + '%;top:' + clamp(s.exit[1]) + '%' }, t('lab.pl01.exit')) : null
+        ),
+        h(
+          'div',
+          { class: 'section-legend' },
+          h('h4', null, name),
+          h('p', null, h('span', { class: 'section-id' }, h('code', null, s.id), ' · '), t('lab.expectedJumps') + ': ' + num(s.jumps_expected, 0)),
+          h('p', { class: 'muted' }, outcomes.length ? outcomes.join(' · ') : t('lab.pl01.noAttempts'))
+        )
+      );
+    });
+    return V.block(t('lab.pl01.photos'), t('lab.pl01.photos.cap'), h('div', { class: 'multiples section-photos' }, cards));
   }
 
   function viewsPL02(r, cfg) {

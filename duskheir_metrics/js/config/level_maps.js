@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   root.DH.levelMaps = {
-    "generated": "2026-12-15",
+    "generated": "2026-12-17",
     "levels": {
       "level_01": {
         "height": 1627.0,
@@ -99,6 +99,32 @@
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_1_tutorial.tscn",
+        "sections": [
+          {
+            "exit": [
+              0.631,
+              0.002
+            ],
+            "id": "level_01_PC_01",
+            "image": "maps/sections/level_01_PC_01.webp",
+            "jumps_expected": 7
+          },
+          {
+            "exit": [
+              0.202,
+              0.211
+            ],
+            "id": "level_01_PC_02",
+            "image": "maps/sections/level_01_PC_02.webp",
+            "jumps_expected": 8
+          },
+          {
+            "exit": null,
+            "id": "level_01_PC_03",
+            "image": "maps/sections/level_01_PC_03.webp",
+            "jumps_expected": 12
+          }
+        ],
         "width": 1341.0,
         "x_max": 87.72,
         "x_min": -79.91,
@@ -214,6 +240,38 @@
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_2_tutorial2.tscn",
+        "sections": [
+          {
+            "exit": [
+              0.422,
+              0.07
+            ],
+            "id": "level_02_PC_01",
+            "image": "maps/sections/level_02_PC_01.webp",
+            "jumps_expected": 8
+          },
+          {
+            "exit": null,
+            "id": "level_02_PC_02",
+            "image": "maps/sections/level_02_PC_02.webp",
+            "jumps_expected": 10
+          },
+          {
+            "exit": null,
+            "id": "level_02_PC_03",
+            "image": "maps/sections/level_02_PC_03.webp",
+            "jumps_expected": 13
+          },
+          {
+            "exit": [
+              0.017,
+              0.062
+            ],
+            "id": "level_02_PC_04",
+            "image": "maps/sections/level_02_PC_04.webp",
+            "jumps_expected": 4
+          }
+        ],
         "width": 2216.0,
         "x_max": 248.07,
         "x_min": -28.93,
@@ -359,6 +417,50 @@
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_3_forest.tscn",
+        "sections": [
+          {
+            "exit": [
+              0.522,
+              0.088
+            ],
+            "id": "level_03_EPC_01",
+            "image": "maps/sections/level_03_EPC_01.webp",
+            "jumps_expected": 4
+          },
+          {
+            "exit": null,
+            "id": "level_03_EPC_02",
+            "image": "maps/sections/level_03_EPC_02.webp",
+            "jumps_expected": 7
+          },
+          {
+            "exit": null,
+            "id": "level_03_PC_01",
+            "image": "maps/sections/level_03_PC_01.webp",
+            "jumps_expected": 12
+          },
+          {
+            "exit": null,
+            "id": "level_03_PC_02",
+            "image": "maps/sections/level_03_PC_02.webp",
+            "jumps_expected": 13
+          },
+          {
+            "exit": null,
+            "id": "level_03_PC_03",
+            "image": "maps/sections/level_03_PC_03.webp",
+            "jumps_expected": 9
+          },
+          {
+            "exit": [
+              0.094,
+              0.073
+            ],
+            "id": "level_03_PC_04",
+            "image": "maps/sections/level_03_PC_04.webp",
+            "jumps_expected": 8
+          }
+        ],
         "width": 3030.0,
         "x_max": 130.6,
         "x_min": -248.15,
@@ -426,6 +528,17 @@
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_4_pre_town.tscn",
+        "sections": [
+          {
+            "exit": [
+              0.555,
+              0.072
+            ],
+            "id": "level_04_EPC_01",
+            "image": "maps/sections/level_04_EPC_01.webp",
+            "jumps_expected": 4
+          }
+        ],
         "width": 1148.0,
         "x_max": 25.54,
         "x_min": -117.96,
@@ -493,6 +606,7 @@
         ],
         "pixels_per_meter": 8.0,
         "scene": "res://scenes/gameScenes/UsableScenes/level_5_town.tscn",
+        "sections": [],
         "width": 1622.0,
         "x_max": 68.03,
         "x_min": -134.72,

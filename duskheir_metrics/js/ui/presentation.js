@@ -20,7 +20,7 @@
   const PREFS_KEY = 'dh.presentation';
   const ALARMS_PER_SLIDE = 12;
   // KPIs whose maps get a slide of their own, and the position of the map view in the Lab.
-  const MAP_VIEWS = { E01: 2, E02: 1, PL02: 1 };
+  const MAP_VIEWS = { E01: 2, E02: 1, PL01: 3, PL02: 1 };
   const COMPARATOR = { '>': '>', '>=': '≥', '<': '<', '<=': '≤' };
   // A bar chart with more rows than this is shown in two columns on its slide.
   const SPLIT_ROWS = 14;

@@ -2391,6 +2391,77 @@ tr.row-changed td:first-child {
   font-size: 14px;
 }
 
+/* Platforming sections: photo from the gameplay camera with its legend (PL01) */
+.section-photos {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.section-shot {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.section-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.section-exit {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.1rem 0.45rem;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #282b90;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.section-legend {
+  padding-top: 0.4rem;
+}
+
+.section-legend h4 {
+  margin: 0;
+}
+
+.section-legend p {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+}
+
+.slide-maps .section-photos {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.slide .section-legend h4 {
+  font-size: 13px;
+}
+
+.slide .section-legend p {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.slide .section-id {
+  display: none;
+}
+
+.slide .section-exit {
+  font-size: 10px;
+  padding: 0 0.35rem;
+}
+
 .slide .compare-table .ci {
   display: inline;
 }
