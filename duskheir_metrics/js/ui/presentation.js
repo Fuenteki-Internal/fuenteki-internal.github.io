@@ -104,6 +104,15 @@
    */
   function splitLongBars(fig) {
     if (!fig || !fig.querySelectorAll) return fig;
+    // Another view of the chart (DH.viz.views): split it again and fit the slide to it.
+    if (!fig.dataset.splitWatch) {
+      fig.dataset.splitWatch = '1';
+      fig.addEventListener('viz-switch', () => {
+        splitLongBars(fig);
+        const slide = fig.closest('.slide');
+        if (slide) fitSoon(slide);
+      });
+    }
     const bars = fig.querySelectorAll('.bars');
     if (bars.length !== 1) return fig;
     const rows = [...bars[0].querySelectorAll(':scope > .bars-plot > .bars-row')];

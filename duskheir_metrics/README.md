@@ -67,6 +67,16 @@ Criterios de representación:
 - La franja sombreada marca el rango esperado y las líneas discontinuas, los umbrales de alarma y otras referencias, siempre con su nombre y su valor.
 - Los colores de estado (verde, rojo y celeste) se reservan para el estado del valor y se acompañan del mismo símbolo que en la Administración. Las series sin significado de estado usan una paleta categórica de orden fijo, verificada para distintos tipos de visión cromática.
 - Los mapas de calor y el descubrimiento de secretos usan escalas de diez niveles (ver *Mapas de nivel*); el resto de las matrices usa una escala secuencial de un solo tono. En los mapas de calor la escala se aplica sobre la raíz cuadrada del valor, para que unas pocas celdas de permanencia muy alta no oculten el resto del nivel.
+- **Tipo de gráfico.** Sobre cada gráfico de un indicador, unos botones (*Ver como*) muestran los mismos datos de otra forma; la primera opción es el gráfico original. Las alternativas dependen del tipo de dato:
+  | Datos | Alternativas |
+  |---|---|
+  | Un valor por encuentro, sección, enemigo o jugador | Barras, Ranking (de mayor a menor), Puntos |
+  | Un valor por nivel | Barras, Puntos, Por nivel (línea en el orden del juego) |
+  | Dos valores por fila (caídas y trampas, acumulación y escasez) | Barras, Puntos unidos por una línea, Por nivel |
+  | Muestras individuales (C02, C03, PL01) | Histograma, Distribución (un punto por observación, con mediana y cuartiles), Acumulada |
+  | Daño por encuentro y tipo de enemigo (C02, C03) | Matriz, Proporción por encuentro, Torta del total por tipo |
+  | Partes de un total (resultados de PL01, Perfect Dodge en C04, compra en P03) | Barras o cifras, Torta |
+  La torta solo se ofrece con cinco partes o menos (`DH.viz.DONUT_MAX`); con más, las porciones dejan de poder compararse. La elección se mantiene durante la visita y es la misma en el Laboratorio, la presentación y el informe; los botones no se imprimen ni salen en la imagen PNG.
 - Cada gráfico muestra sus valores al pasar el puntero o al recorrerlo con el teclado e incluye una vista en tabla con los mismos datos.
 - Cada gráfico puede descargarse como imagen PNG y, cuando tiene tabla, sus datos como CSV (separado por punto y coma en español). El resumen de cada indicador, con su valor y su lectura, también se descarga como PNG. Las imágenes incluyen las capturas de los niveles solo cuando la página se sirve desde un servidor; abierta desde el disco, el navegador impide leerlas.
 - El aviso de muestra insuficiente aparece una sola vez por página; los valores afectados se marcan con un asterisco y un borde punteado.

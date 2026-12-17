@@ -70,6 +70,67 @@
   }
 
   // region Combat views
+  // region Chart alternatives
+  // Every chart of a KPI offers the views that suit its data (see DH.viz.views); the first one
+  // is the default. A pie only appears for parts of one whole with at most DH.viz.DONUT_MAX parts.
+  function kind(k) {
+    return { label: t('viz.kind.' + k), title: t('viz.kind.' + k + '.title') };
+  }
+
+  /** Highest value first; rows without a value last. */
+  function sortItems(items) {
+    const v = (it) => (Number.isFinite(it.value) ? it.value : -Infinity);
+    return items.slice().sort((a, b) => v(b) - v(a));
+  }
+
+  /** One value per level (or per series of keys) as a line across the levels, in game order. */
+  function levelLine(opts) {
+    const items = opts.items;
+    const labels = items.map((it) => it.label);
+    const pointsOf = (get) => items.map((it, i) => ({ x: i + 1, y: get(it) })).filter((p) => Number.isFinite(p.y));
+    const series = opts.keys
+      ? opts.keys.map((k) => ({ name: k.label, points: pointsOf((it) => (it.values.find((v) => v.key === k.key) || {}).value) }))
+      : [{ name: t('viz.value'), points: pointsOf((it) => it.value) }];
+    return V.lineChart({ series, markers: true, integerX: true, formatX: (v) => labels[v - 1] || '', formatY: opts.format, band: opts.band, refs: opts.refs, yDomain: opts.domain });
+  }
+
+  /**
+   * Bars with their alternatives: ranking (not for levels, which keep game order), dots,
+   * a line across levels, the distribution of the values (strip: its axis label) and extras.
+   */
+  function barViews(key, opts, more) {
+    more = more || {};
+    const grouped = !!opts.keys;
+    const list = [{ key: 'bars', ...kind('bars'), render: () => V.barList(opts) }];
+    if (!grouped && !more.levels && opts.items.length > 2) list.push({ key: 'sorted', ...kind('sorted'), render: () => V.barList(Object.assign({}, opts, { items: sortItems(opts.items) })) });
+    if (more.dots !== false) list.push({ key: 'dots', ...kind(grouped ? 'dumbbell' : 'dots'), render: () => V.barList(Object.assign({}, opts, { mark: 'dot' })) });
+    if (more.levels && opts.items.length > 2) list.push({ key: 'levels', ...kind('levels'), render: () => levelLine(opts) });
+    if (more.strip) list.push({ key: 'strip', ...kind('strip'), render: () => V.strip({ values: opts.items.map((it) => it.value), format: opts.format, band: opts.band, refs: opts.refs, xLabel: more.strip }) });
+    return V.views(key, list.concat(more.extra || []));
+  }
+
+  /** Histogram of the samples, or each sample as a dot, or the cumulative share. */
+  function distViews(key, opts) {
+    return V.views(key, [
+      { key: 'hist', ...kind('hist'), render: () => V.histogram(opts) },
+      { key: 'strip', ...kind('strip'), render: () => V.strip(opts) },
+      { key: 'ecdf', ...kind('ecdf'), render: () => V.ecdf(opts) },
+    ]);
+  }
+
+  /** Damage by encounter and enemy type: matrix, share of each type per encounter, or totals. */
+  function encounterViews(key, rows, mode) {
+    const list = (row) => (mode === 'dealt' ? row.enemies : row.sources);
+    const types = [...new Set(rows.flatMap((x) => list(x).map((e) => e.enemy)))].sort();
+    const label = (type) => DH.ui.roster.enemyName(type);
+    return V.views(key, [
+      { key: 'matrix', ...kind('matrix'), render: () => encounterMatrix(rows, null, mode) },
+      { key: 'share', ...kind('share'), render: () => (types.length ? V.segmented({ items: rows.map((x) => ({ label: x.key, parts: Object.fromEntries(list(x).map((e) => [e.enemy, e.damage])) })), keys: types.map((ty) => ({ key: ty, label: label(ty) })) }) : null) },
+      { key: 'donut', ...kind('donut'), render: () => (types.length ? V.donut({ parts: types.map((ty) => ({ label: label(ty), value: rows.reduce((a, x) => a + ((list(x).find((e) => e.enemy === ty) || {}).damage || 0), 0) })), format: (v) => num(v, 0), totalLabel: mode === 'dealt' ? t('lab.damageDealt') : t('lab.damageTaken') }) : null) },
+    ]);
+  }
+  // endregion
+
   function viewsC01(r, cfg) {
     const enc = r.rows;
     const items = enc.map((x) => ({
@@ -83,17 +144,17 @@
     const curve = r.extra.byAttempt || [];
     const deaths = enc.filter((x) => x.deaths > 0);
     return [
-      V.block(t('lab.c01.byEncounter'), t('lab.c01.byEncounter.cap'), V.barList({ items, format: pct, band: r.range }), table([t('lab.encounter'), t('lab.c01.first'), t('lab.attemptsFirst'), t('lab.c01.second'), t('lab.deaths')], enc.map((x) => [x.key, pct(x.value), x.n, pct(x.secondRate), x.deaths]))),
+      V.block(t('lab.c01.byEncounter'), t('lab.c01.byEncounter.cap'), barViews('lab.c01.byEncounter', { items, format: pct, band: r.range }), table([t('lab.encounter'), t('lab.c01.first'), t('lab.attemptsFirst'), t('lab.c01.second'), t('lab.deaths')], enc.map((x) => [x.key, pct(x.value), x.n, pct(x.secondRate), x.deaths]))),
       V.block(
         t('lab.c01.curve'),
         t('lab.c01.curve.cap'),
-        V.lineChart({ series: [{ name: t('lab.c01.rate'), points: curve.map((p) => ({ x: p.attempt, y: p.rate })) }], markers: true, integerX: true, formatY: pct, formatX: (v) => num(v, 0), xLabel: t('lab.attemptNumber'), band: r.range, yDomain: [0, Math.max(40, ...curve.map((p) => p.rate || 0))] }),
+        V.views('lab.c01.curve', [{ key: 'line', ...kind('line'), render: () => V.lineChart({ series: [{ name: t('lab.c01.rate'), points: curve.map((p) => ({ x: p.attempt, y: p.rate })) }], markers: true, integerX: true, formatY: pct, formatX: (v) => num(v, 0), xLabel: t('lab.attemptNumber'), band: r.range, yDomain: [0, Math.max(40, ...curve.map((p) => p.rate || 0))] }) }, { key: 'bars', ...kind('bars'), render: () => V.barList({ items: curve.map((p) => ({ label: t('lab.attemptN', { n: p.attempt }), sub: 'n = ' + p.n, value: p.rate, interval: p.interval })), format: pct, band: r.range, domain: [0, Math.max(40, ...curve.map((p) => (p.interval ? p.interval.high : p.rate) || 0))] }) }]),
         table([t('lab.attemptNumber'), t('lab.attempts'), t('lab.deaths'), t('lab.c01.rate'), t('lab.interval95')], curve.map((p) => [p.attempt, p.n, p.deaths, pct(p.rate), p.interval ? pct(p.interval.low) + ' – ' + pct(p.interval.high) : null]))
       ),
       V.block(
         t('lab.c01.enemyHp'),
         t('lab.c01.enemyHp.cap'),
-        deaths.length ? V.barList({ items: deaths.map((x) => ({ label: x.key, sub: t('lab.deaths') + ': ' + x.deaths, value: x.enemiesHpOnDeath })), format: pct, domain: [0, 100] }) : h('p', { class: 'muted' }, t('lab.noDeaths')),
+        deaths.length ? barViews('lab.c01.enemyHp', { items: deaths.map((x) => ({ label: x.key, sub: t('lab.deaths') + ': ' + x.deaths, value: x.enemiesHpOnDeath })), format: pct, domain: [0, 100] }) : h('p', { class: 'muted' }, t('lab.noDeaths')),
         table([t('lab.encounter'), t('lab.deaths'), t('lab.c01.enemyHp')], deaths.map((x) => [x.key, x.deaths, pct(x.enemiesHpOnDeath)]))
       ),
     ];
@@ -129,12 +190,12 @@
     const enc = r.rows;
     const withEnemies = enc.filter((x) => x.enemies.length);
     return [
-      V.block(t('lab.c02.hist'), t('lab.c02.hist.cap'), V.histogram({ values: r.samples || [], format: sec, band: r.range, refs: [{ label: t('lab.ref.slowWin'), value: cfg.alarms.slow_win_s }], xLabel: t('lab.durationS') }), table([t('lab.encounter'), t('lab.median'), t('lab.mean'), t('lab.victories'), t('lab.slowShare')], enc.map((x) => [x.key, sec(x.value), sec(x.mean), x.n, pct(x.slowShare)]))),
-      V.block(t('lab.c02.byEncounter'), t('lab.c02.byEncounter.cap'), V.barList({ items: enc.map((x) => ({ label: x.key, sub: t('lab.victories') + ': ' + x.n, value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.median'), sec(x.value)], [t('lab.mean'), sec(x.mean)], [t('lab.victories'), num(x.n, 0)], [t('lab.slowShare'), pct(x.slowShare)]]) })), format: sec, band: r.range })),
+      V.block(t('lab.c02.hist'), t('lab.c02.hist.cap'), distViews('lab.c02.hist', { values: r.samples || [], format: sec, band: r.range, refs: [{ label: t('lab.ref.slowWin'), value: cfg.alarms.slow_win_s }], xLabel: t('lab.durationS') }), table([t('lab.encounter'), t('lab.median'), t('lab.mean'), t('lab.victories'), t('lab.slowShare')], enc.map((x) => [x.key, sec(x.value), sec(x.mean), x.n, pct(x.slowShare)]))),
+      V.block(t('lab.c02.byEncounter'), t('lab.c02.byEncounter.cap'), barViews('lab.c02.byEncounter', { items: enc.map((x) => ({ label: x.key, sub: t('lab.victories') + ': ' + x.n, value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.median'), sec(x.value)], [t('lab.mean'), sec(x.mean)], [t('lab.victories'), num(x.n, 0)], [t('lab.slowShare'), pct(x.slowShare)]]) })), format: sec, band: r.range })),
       V.block(
         t('lab.c02.matrix'),
         t('lab.c02.matrix.cap'),
-        encounterMatrix(withEnemies, null, 'dealt'),
+        encounterViews('lab.c02.matrix', withEnemies, 'dealt'),
         table([t('lab.encounter'), t('lab.enemyType'), t('lab.hits'), t('lab.damageDealt'), t('lab.immuneShare')], withEnemies.flatMap((x) => x.enemies.map((e) => [x.key, e.enemy, e.hits, num(e.damage, 0), pct(e.immuneShare)])))
       ),
     ];
@@ -144,9 +205,9 @@
     const enc = r.rows;
     const withSources = enc.filter((x) => x.sources.length);
     return [
-      V.block(t('lab.c03.hist'), t('lab.c03.hist.cap'), V.histogram({ values: r.samples || [], format: pct, band: r.range, refs: [{ label: t('lab.ref.lowHealth'), value: cfg.alarms.low_health_pct }], xLabel: t('lab.healthLeft') })),
-      V.block(t('lab.c03.byEncounter'), t('lab.c03.byEncounter.cap'), V.barList({ items: enc.map((x) => ({ label: x.key, sub: t('lab.victories') + ': ' + x.n, value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.median'), pct(x.value)], [t('lab.victories'), num(x.n, 0)], [t('lab.lowHealthShare'), pct(x.lowHealthShare)]]) })), format: pct, band: r.range, domain: [0, 100] }), table([t('lab.encounter'), t('lab.median'), t('lab.victories'), t('lab.lowHealthShare')], enc.map((x) => [x.key, pct(x.value), x.n, pct(x.lowHealthShare)]))),
-      V.block(t('lab.c03.matrix'), t('lab.c03.matrix.cap'), encounterMatrix(withSources, null, 'taken'), table([t('lab.encounter'), t('lab.enemyType'), t('lab.hits'), t('lab.damageTaken'), t('lab.damageShare')], withSources.flatMap((x) => x.sources.map((e) => [x.key, e.enemy, e.hits, num(e.damage, 0), pct(e.share)])))),
+      V.block(t('lab.c03.hist'), t('lab.c03.hist.cap'), distViews('lab.c03.hist', { values: r.samples || [], format: pct, band: r.range, refs: [{ label: t('lab.ref.lowHealth'), value: cfg.alarms.low_health_pct }], xLabel: t('lab.healthLeft') })),
+      V.block(t('lab.c03.byEncounter'), t('lab.c03.byEncounter.cap'), barViews('lab.c03.byEncounter', { items: enc.map((x) => ({ label: x.key, sub: t('lab.victories') + ': ' + x.n, value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.median'), pct(x.value)], [t('lab.victories'), num(x.n, 0)], [t('lab.lowHealthShare'), pct(x.lowHealthShare)]]) })), format: pct, band: r.range, domain: [0, 100] }), table([t('lab.encounter'), t('lab.median'), t('lab.victories'), t('lab.lowHealthShare')], enc.map((x) => [x.key, pct(x.value), x.n, pct(x.lowHealthShare)]))),
+      V.block(t('lab.c03.matrix'), t('lab.c03.matrix.cap'), encounterViews('lab.c03.matrix', withSources, 'taken'), table([t('lab.encounter'), t('lab.enemyType'), t('lab.hits'), t('lab.damageTaken'), t('lab.damageShare')], withSources.flatMap((x) => x.sources.map((e) => [x.key, e.enemy, e.hits, num(e.damage, 0), pct(e.share)])))),
     ];
   }
 
@@ -155,13 +216,13 @@
       V.block(
         t('lab.c04.byEnemy'),
         t('lab.c04.byEnemy.cap'),
-        V.barList({ items: r.rows.map((x) => ({ label: x.key, sub: t('lab.windows') + ': ' + x.n, value: x.value, status: x.status, side: x.side, interval: x.interval, tip: rowTip(x.key, [[t('lab.c04.rate'), pct(x.value)], [t('lab.windows'), num(x.n, 0)], [t('lab.perfect'), num(x.perfect, 0)], [t('lab.interval95'), x.interval ? pct(x.interval.low) + ' – ' + pct(x.interval.high) : '–']]) })), format: pct, band: r.range, refs: [{ label: t('lab.ref.unread'), value: cfg.alarms.unread_rate }] }),
+        barViews('lab.c04.byEnemy', { items: r.rows.map((x) => ({ label: x.key, sub: t('lab.windows') + ': ' + x.n, value: x.value, status: x.status, side: x.side, interval: x.interval, tip: rowTip(x.key, [[t('lab.c04.rate'), pct(x.value)], [t('lab.windows'), num(x.n, 0)], [t('lab.perfect'), num(x.perfect, 0)], [t('lab.interval95'), x.interval ? pct(x.interval.low) + ' – ' + pct(x.interval.high) : '–']]) })), format: pct, band: r.range, refs: [{ label: t('lab.ref.unread'), value: cfg.alarms.unread_rate }] }),
         table([t('lab.enemyType'), t('lab.windows'), t('lab.perfect'), t('lab.c04.rate'), t('lab.interval95')], r.rows.map((x) => [x.key, x.n, x.perfect, pct(x.value), x.interval ? pct(x.interval.low) + ' – ' + pct(x.interval.high) : null]))
       ),
       V.block(
         t('lab.c04.total'),
         t('lab.c04.total.cap'),
-        h('div', { class: 'stat-row' }, V.stat(t('lab.c04.rate'), pct(r.value), r.interval ? t('lab.interval95') + ': ' + pct(r.interval.low) + ' – ' + pct(r.interval.high) : null), V.stat(t('lab.windows'), num(r.denominator, 0)), V.stat(t('lab.perfect'), num(r.numerator, 0)))
+        V.views('lab.c04.total', [{ key: 'stats', ...kind('stats'), render: () => h('div', { class: 'stat-row' }, V.stat(t('lab.c04.rate'), pct(r.value), r.interval ? t('lab.interval95') + ': ' + pct(r.interval.low) + ' – ' + pct(r.interval.high) : null), V.stat(t('lab.windows'), num(r.denominator, 0)), V.stat(t('lab.perfect'), num(r.numerator, 0))) }, { key: 'donut', ...kind('donut'), render: () => V.donut({ parts: [{ label: t('lab.perfect'), value: r.numerator }, { label: t('lab.c04.notPerfect'), value: r.denominator - r.numerator }], totalLabel: t('lab.windows') }) }])
       ),
     ];
   }
@@ -193,8 +254,8 @@
     const rows = levelRows(r);
     const applicable = rows.filter((x) => !x.notApplicable);
     return [
-      V.block(t('lab.c05.byLevel'), t('lab.c05.byLevel.cap'), V.barList({ items: applicable.map((x) => ({ label: x.label, sub: t('lab.gates') + ': ' + x.required, value: x.value, status: x.status, side: x.side, tip: rowTip(x.label, [[t('lab.c05.ratio'), pct(x.value)], [t('lab.meanSkills'), dec(x.meanSkills)], [t('lab.gates'), num(x.required, 0)], [t('col.players'), num(x.players, 0)]]) })), format: pct, band: r.range }), table([t('col.level'), t('lab.gates'), t('lab.meanSkills'), t('lab.c05.ratio'), t('lab.onlyGates')], rows.map((x) => [x.label, x.required || 0, dec(x.meanSkills), x.notApplicable ? t('lab.notApplicable') : pct(x.value), pct(x.onlyGatesShare)]))),
-      V.block(t('lab.c05.onlyGates'), t('lab.c05.onlyGates.cap'), V.barList({ items: applicable.map((x) => ({ label: x.label, value: x.onlyGatesShare })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.only_gates_share }] })),
+      V.block(t('lab.c05.byLevel'), t('lab.c05.byLevel.cap'), barViews('lab.c05.byLevel', { items: applicable.map((x) => ({ label: x.label, sub: t('lab.gates') + ': ' + x.required, value: x.value, status: x.status, side: x.side, tip: rowTip(x.label, [[t('lab.c05.ratio'), pct(x.value)], [t('lab.meanSkills'), dec(x.meanSkills)], [t('lab.gates'), num(x.required, 0)], [t('col.players'), num(x.players, 0)]]) })), format: pct, band: r.range }, { levels: true }), table([t('col.level'), t('lab.gates'), t('lab.meanSkills'), t('lab.c05.ratio'), t('lab.onlyGates')], rows.map((x) => [x.label, x.required || 0, dec(x.meanSkills), x.notApplicable ? t('lab.notApplicable') : pct(x.value), pct(x.onlyGatesShare)]))),
+      V.block(t('lab.c05.onlyGates'), t('lab.c05.onlyGates.cap'), barViews('lab.c05.onlyGates', { items: applicable.map((x) => ({ label: x.label, value: x.onlyGatesShare })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.only_gates_share }] }, { levels: true })),
     ];
   }
 
@@ -202,8 +263,8 @@
     const rows = levelRows(r);
     const applicable = rows.filter((x) => !x.notApplicable);
     return [
-      V.block(t('lab.c06.byLevel'), t('lab.c06.byLevel.cap', { level: levelName(DH.app.state.config.references.dusk_unlock_level) }), V.barList({ items: applicable.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, value: x.value, status: x.status, side: x.side })), format: dec, band: r.range }), table([t('col.level'), t('lab.activations'), t('col.players'), t('lab.perPlayer'), t('lab.neverShare')], rows.map((x) => [x.label, x.notApplicable ? t('lab.notApplicable') : x.n, x.players, x.notApplicable ? null : dec(x.value), pct(x.neverShare)]))),
-      V.block(t('lab.c06.never'), t('lab.c06.never.cap'), V.barList({ items: applicable.map((x) => ({ label: x.label, value: x.neverShare })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.never_share }] })),
+      V.block(t('lab.c06.byLevel'), t('lab.c06.byLevel.cap', { level: levelName(DH.app.state.config.references.dusk_unlock_level) }), barViews('lab.c06.byLevel', { items: applicable.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, value: x.value, status: x.status, side: x.side })), format: dec, band: r.range }, { levels: true }), table([t('col.level'), t('lab.activations'), t('col.players'), t('lab.perPlayer'), t('lab.neverShare')], rows.map((x) => [x.label, x.notApplicable ? t('lab.notApplicable') : x.n, x.players, x.notApplicable ? null : dec(x.value), pct(x.neverShare)]))),
+      V.block(t('lab.c06.never'), t('lab.c06.never.cap'), barViews('lab.c06.never', { items: applicable.map((x) => ({ label: x.label, value: x.neverShare })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.never_share }] }, { levels: true })),
     ];
   }
   // endregion
@@ -213,11 +274,11 @@
     const rows = levelRows(r);
     const secrets = [...new Set(rows.flatMap((x) => x.secrets.map((s) => s.secret)))].sort(DH.util.naturalCompare);
     return [
-      V.block(t('lab.e01.byLevel'), t('lab.e01.byLevel.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('lab.secretSlots') + ': ' + x.n, value: x.value, status: x.status, side: x.side, tip: rowTip(x.label, [[t('lab.e01.rate'), pct(x.value)], [t('col.players'), num(x.players, 0)], [t('lab.noneShare'), pct(x.noneShare)]]) })), format: pct, band: r.range, domain: [0, 100] }), table([t('col.level'), t('col.players'), t('lab.e01.rate'), t('lab.noneShare')], rows.map((x) => [x.label, x.players, pct(x.value), pct(x.noneShare)]))),
+      V.block(t('lab.e01.byLevel'), t('lab.e01.byLevel.cap'), barViews('lab.e01.byLevel', { items: rows.map((x) => ({ label: x.label, sub: t('lab.secretSlots') + ': ' + x.n, value: x.value, status: x.status, side: x.side, tip: rowTip(x.label, [[t('lab.e01.rate'), pct(x.value)], [t('col.players'), num(x.players, 0)], [t('lab.noneShare'), pct(x.noneShare)]]) })), format: pct, band: r.range, domain: [0, 100] }, { levels: true }), table([t('col.level'), t('col.players'), t('lab.e01.rate'), t('lab.noneShare')], rows.map((x) => [x.label, x.players, pct(x.value), pct(x.noneShare)]))),
       V.block(
         t('lab.e01.matrix'),
         t('lab.e01.matrix.cap'),
-        V.matrix({
+        V.views('lab.e01.matrix', [{ key: 'matrix', ...kind('matrix'), render: () => V.matrix({
           rows: rows.map((x) => x.label),
           cols: secrets,
           max: 100,
@@ -228,7 +289,7 @@
             const s = rows[ri].secrets.find((y) => y.secret === secrets[ci]);
             return s ? { value: s.share, tip: [{ value: pct(s.share), label: rows[ri].label + ' · ' + s.secret }, { value: num(s.players, 0), label: t('lab.playersWhoFound') }] } : null;
           },
-        }),
+        }) }, { key: 'sorted', ...kind('sorted'), render: () => V.barList({ items: sortItems(rows.flatMap((x) => x.secrets.map((y) => ({ label: y.secret, sub: x.label + ' · ' + t('lab.playersWhoFound') + ': ' + y.players, value: y.share })))), format: pct, domain: [0, 100] }) }]),
         table([t('col.level'), t('lab.secret'), t('lab.playersWhoFound'), t('lab.share')], rows.flatMap((x) => x.secrets.map((s) => [x.label, s.secret, s.players, pct(s.share)])))
       ),
       V.block(t('lab.e01.maps'), t('lab.e01.maps.cap'), [
@@ -268,7 +329,7 @@
       )
     );
     return [
-      V.block(t('lab.e02.byLevel'), r.extra.proxy ? t('lab.e02.byLevel.proxy') : t('lab.e02.byLevel.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('lab.cells') + ': ' + num(x.walkableCells, 0), value: x.value, status: x.status, side: x.side, tip: rowTip(x.label, [[t('lab.e02.coverage'), pct(x.value)], [t('lab.lowShare'), pct(x.lowShare)], [t('lab.hotCell'), x.hotCell ? x.hotCell + ' (' + pct(x.hotShare) + ')' : '–']]) })), format: pct, band: r.range, domain: [0, 100], refs: [{ label: t('lab.ref.lowCoverage'), value: cfg.alarms.low_coverage_pct }] }), table([t('col.level'), t('lab.cells'), t('lab.e02.coverage'), t('lab.lowShare'), t('lab.hotCell')], rows.map((x) => [x.label, x.walkableCells, pct(x.value), pct(x.lowShare), x.hotCell ? x.hotCell + ' (' + pct(x.hotShare) + ')' : null]))),
+      V.block(t('lab.e02.byLevel'), r.extra.proxy ? t('lab.e02.byLevel.proxy') : t('lab.e02.byLevel.cap'), barViews('lab.e02.byLevel', { items: rows.map((x) => ({ label: x.label, sub: t('lab.cells') + ': ' + num(x.walkableCells, 0), value: x.value, status: x.status, side: x.side, tip: rowTip(x.label, [[t('lab.e02.coverage'), pct(x.value)], [t('lab.lowShare'), pct(x.lowShare)], [t('lab.hotCell'), x.hotCell ? x.hotCell + ' (' + pct(x.hotShare) + ')' : '–']]) })), format: pct, band: r.range, domain: [0, 100], refs: [{ label: t('lab.ref.lowCoverage'), value: cfg.alarms.low_coverage_pct }] }, { levels: true }), table([t('col.level'), t('lab.cells'), t('lab.e02.coverage'), t('lab.lowShare'), t('lab.hotCell')], rows.map((x) => [x.label, x.walkableCells, pct(x.value), pct(x.lowShare), x.hotCell ? x.hotCell + ' (' + pct(x.hotShare) + ')' : null]))),
       V.block(t('lab.e02.maps'), t('lab.e02.maps.cap', { m: DH.app.state.config.grid.cell_m }), [V.mapToggle(), h('div', { class: 'multiples' }, maps)]),
     ];
   }
@@ -280,9 +341,9 @@
   function viewsPL01(r, cfg) {
     const rows = r.rows.map((x) => Object.assign({}, x, { label: levelName(x.level) + ' · ' + x.key.replace(/^level_\d+_/, '').replace(/_/g, ' ') }));
     return [
-      V.block(t('lab.pl01.bySection'), t('lab.pl01.bySection.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('lab.expectedJumps') + ': ' + num(x.expectedJumps, 0), value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.pl01.ratio'), pct(x.value)], [t('lab.completed'), num(x.n, 0)], [t('lab.abandonedShare'), pct(x.abandonedShare)], [t('lab.overShare'), pct(x.overShare)]]) })), format: pct, band: r.range, refs: [{ label: t('lab.ref.overRatio'), value: cfg.alarms.over_ratio_pct }] }), table([t('lab.section'), t('lab.expectedJumps'), t('lab.completed'), t('lab.pl01.ratio'), t('lab.abandonedShare')], rows.map((x) => [x.key, x.expectedJumps, x.n, pct(x.value), pct(x.abandonedShare)]))),
-      V.block(t('lab.pl01.outcomes'), t('lab.pl01.outcomes.cap'), V.segmented({ items: rows.map((x) => ({ label: x.label, parts: x.outcomes })), keys: OUTCOMES.map((k) => ({ key: k, label: t('outcome.' + k) })) }), table([t('lab.section')].concat(OUTCOMES.map((k) => t('outcome.' + k))), rows.map((x) => [x.key].concat(OUTCOMES.map((k) => x.outcomes[k] || 0))))),
-      V.block(t('lab.pl01.hist'), t('lab.pl01.hist.cap'), V.histogram({ values: r.samples || [], format: pct, band: r.range, xLabel: t('lab.pl01.ratio') })),
+      V.block(t('lab.pl01.bySection'), t('lab.pl01.bySection.cap'), barViews('lab.pl01.bySection', { items: rows.map((x) => ({ label: x.label, sub: t('lab.expectedJumps') + ': ' + num(x.expectedJumps, 0), value: x.value, status: x.status, side: x.side, tip: rowTip(x.key, [[t('lab.pl01.ratio'), pct(x.value)], [t('lab.completed'), num(x.n, 0)], [t('lab.abandonedShare'), pct(x.abandonedShare)], [t('lab.overShare'), pct(x.overShare)]]) })), format: pct, band: r.range, refs: [{ label: t('lab.ref.overRatio'), value: cfg.alarms.over_ratio_pct }] }), table([t('lab.section'), t('lab.expectedJumps'), t('lab.completed'), t('lab.pl01.ratio'), t('lab.abandonedShare')], rows.map((x) => [x.key, x.expectedJumps, x.n, pct(x.value), pct(x.abandonedShare)]))),
+      V.block(t('lab.pl01.outcomes'), t('lab.pl01.outcomes.cap'), V.views('lab.pl01.outcomes', [{ key: 'share', ...kind('share'), render: () => V.segmented({ items: rows.map((x) => ({ label: x.label, parts: x.outcomes })), keys: OUTCOMES.map((k) => ({ key: k, label: t('outcome.' + k) })) }) }, { key: 'donut', ...kind('donut'), render: () => V.donut({ parts: OUTCOMES.map((k) => ({ label: t('outcome.' + k), value: rows.reduce((a, x) => a + (x.outcomes[k] || 0), 0) })), totalLabel: t('lab.attemptsTotal') }) }]), table([t('lab.section')].concat(OUTCOMES.map((k) => t('outcome.' + k))), rows.map((x) => [x.key].concat(OUTCOMES.map((k) => x.outcomes[k] || 0))))),
+      V.block(t('lab.pl01.hist'), t('lab.pl01.hist.cap'), distViews('lab.pl01.hist', { values: r.samples || [], format: pct, band: r.range, xLabel: t('lab.pl01.ratio') })),
       sectionPhotos(rows),
     ];
   }
@@ -332,7 +393,7 @@
     const points = r.extra.points || {};
     const kinds = [{ key: 'fall', label: t('lab.falls') }, { key: 'trap', label: t('lab.traps') }];
     return [
-      V.block(t('lab.pl02.byLevel'), t('lab.pl02.byLevel.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, values: [{ key: 'fall', value: x.fallsMean }, { key: 'trap', value: x.trapsMean }], tip: rowTip(x.label, [[t('lab.falls'), dec(x.fallsMean)], [t('lab.traps'), dec(x.trapsMean)], [t('lab.manyShare'), pct(x.manyShare)], [t('lab.topCell'), x.topCell ? x.topCell + ' (' + pct(x.topShare) + ')' : '–']]) })), keys: kinds, format: dec, band: r.range }), table([t('col.level'), t('col.players'), t('lab.falls'), t('lab.traps'), t('lab.fallsMean'), t('lab.trapsMean'), t('lab.topCell')], rows.map((x) => [x.label, x.players, x.falls, x.traps, dec(x.fallsMean), dec(x.trapsMean), x.topCell ? x.topCell + ' (' + pct(x.topShare) + ')' : null]))),
+      V.block(t('lab.pl02.byLevel'), t('lab.pl02.byLevel.cap'), barViews('lab.pl02.byLevel', { items: rows.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, values: [{ key: 'fall', value: x.fallsMean }, { key: 'trap', value: x.trapsMean }], tip: rowTip(x.label, [[t('lab.falls'), dec(x.fallsMean)], [t('lab.traps'), dec(x.trapsMean)], [t('lab.manyShare'), pct(x.manyShare)], [t('lab.topCell'), x.topCell ? x.topCell + ' (' + pct(x.topShare) + ')' : '–']]) })), keys: kinds, format: dec, band: r.range }, { levels: true }), table([t('col.level'), t('col.players'), t('lab.falls'), t('lab.traps'), t('lab.fallsMean'), t('lab.trapsMean'), t('lab.topCell')], rows.map((x) => [x.label, x.players, x.falls, x.traps, dec(x.fallsMean), dec(x.trapsMean), x.topCell ? x.topCell + ' (' + pct(x.topShare) + ')' : null]))),
       V.block(t('lab.pl02.maps'), t('lab.pl02.maps.cap'), [
         V.mapToggle(),
         h(
@@ -359,7 +420,7 @@
   function viewsP01(r, cfg) {
     const rows = r.rows;
     return [
-      V.block(t('lab.p01.byPlayer'), t('lab.p01.byPlayer.cap'), V.barList({ items: rows.map((x) => ({ label: playerName(x.key), sub: shortId(x.key), value: x.value, status: x.status, side: x.side, tip: rowTip(playerName(x.key), [[t('lab.p01.time'), sec(x.value)], [t('lab.dreamcatchersBefore'), num(x.dreamcatchersBefore, 0)]]) })), format: sec, band: r.range, refs: [{ label: t('lab.ref.late'), value: cfg.alarms.late_s }] }), table([t('lab.player.col'), t('col.session'), t('lab.p01.time'), t('lab.dreamcatchersBefore')], rows.map((x) => [playerName(x.key), x.key, sec(x.value), x.dreamcatchersBefore]))),
+      V.block(t('lab.p01.byPlayer'), t('lab.p01.byPlayer.cap'), barViews('lab.p01.byPlayer', { items: rows.map((x) => ({ label: playerName(x.key), sub: shortId(x.key), value: x.value, status: x.status, side: x.side, tip: rowTip(playerName(x.key), [[t('lab.p01.time'), sec(x.value)], [t('lab.dreamcatchersBefore'), num(x.dreamcatchersBefore, 0)]]) })), format: sec, band: r.range, refs: [{ label: t('lab.ref.late'), value: cfg.alarms.late_s }] }, { dots: false, strip: t('lab.p01.time') }), table([t('lab.player.col'), t('col.session'), t('lab.p01.time'), t('lab.dreamcatchersBefore')], rows.map((x) => [playerName(x.key), x.key, sec(x.value), x.dreamcatchersBefore]))),
       V.block(t('lab.p01.summary'), null, h('div', { class: 'stat-row' }, V.stat(t('lab.median'), sec(r.value), r.interval ? t('lab.interval95') + ': ' + sec(r.interval.low) + ' – ' + sec(r.interval.high) : null), V.stat(t('lab.neverOpened'), num(r.extra.neverOpened, 0)))),
     ];
   }
@@ -367,14 +428,14 @@
   function viewsP02(r, cfg) {
     const rows = levelRows(r);
     return [
-      V.block(t('lab.p02.byLevel'), t('lab.p02.byLevel.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('lab.opens') + ': ' + x.n, value: x.value, status: x.status, side: x.side })), format: dec, band: r.range }), table([t('col.level'), t('col.players'), t('lab.opens'), t('lab.perPlayer'), t('lab.neverShare')], rows.map((x) => [x.label, x.players, x.n, dec(x.value), pct(x.neverShare)]))),
-      V.block(t('lab.p02.never'), t('lab.p02.never.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, value: x.neverShare })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.never_share }] })),
+      V.block(t('lab.p02.byLevel'), t('lab.p02.byLevel.cap'), barViews('lab.p02.byLevel', { items: rows.map((x) => ({ label: x.label, sub: t('lab.opens') + ': ' + x.n, value: x.value, status: x.status, side: x.side })), format: dec, band: r.range }, { levels: true }), table([t('col.level'), t('col.players'), t('lab.opens'), t('lab.perPlayer'), t('lab.neverShare')], rows.map((x) => [x.label, x.players, x.n, dec(x.value), pct(x.neverShare)]))),
+      V.block(t('lab.p02.never'), t('lab.p02.never.cap'), barViews('lab.p02.never', { items: rows.map((x) => ({ label: x.label, value: x.neverShare })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.never_share }] }, { levels: true })),
     ];
   }
 
   function viewsP03(r, cfg) {
     return [
-      V.block(t('lab.p03.byPlayer'), t('lab.p03.byPlayer.cap'), V.barList({ items: r.rows.map((x) => ({ label: playerName(x.key), sub: x.purchased ? t('lab.bought') : t('lab.notBought'), value: x.value, status: x.status, side: x.side })), format: (v) => num(v, 0), band: r.range, integer: true }), table([t('lab.player.col'), t('lab.visitsAffordable'), t('lab.bought')], r.rows.map((x) => [playerName(x.key), x.value, x.purchased ? t('lab.yes') : t('lab.no')]))),
+      V.block(t('lab.p03.byPlayer'), t('lab.p03.byPlayer.cap'), barViews('lab.p03.byPlayer', { items: r.rows.map((x) => ({ label: playerName(x.key), sub: x.purchased ? t('lab.bought') : t('lab.notBought'), value: x.value, status: x.status, side: x.side })), format: (v) => num(v, 0), band: r.range, integer: true }, { dots: false, strip: t('lab.visitsAffordable'), extra: [{ key: 'donut', ...kind('donut'), render: () => V.donut({ parts: [{ label: t('lab.bought'), value: r.rows.filter((x) => x.purchased).length }, { label: t('lab.notBought'), value: r.rows.filter((x) => !x.purchased).length }], totalLabel: t('col.players') }) }] }), table([t('lab.player.col'), t('lab.visitsAffordable'), t('lab.bought')], r.rows.map((x) => [playerName(x.key), x.value, x.purchased ? t('lab.yes') : t('lab.no')]))),
     ];
   }
 
@@ -383,14 +444,14 @@
     const rows = levelRows(r);
     return [
       V.block(t('lab.p04.balance'), t('lab.p04.balance.cap'), V.lineChart({ series, step: true, timeX: true, formatX: (v) => DH.dom.formatDuration(v), formatY: (v) => num(v, 0), xLabel: t('lab.sessionTime'), yLabel: t('lab.ether'), refs: [{ label: t('lab.ref.cheapest'), value: DH.app.state.config.references.cheapest_upgrade_cost }] }), table([t('lab.player.col'), t('lab.changes'), t('lab.maxBalance'), t('lab.finalBalance')], series.map((sr) => [sr.name, sr.points.length, num(Math.max(...sr.points.map((p) => p.y)), 0), num(sr.points.length ? sr.points[sr.points.length - 1].y : null, 0)]))),
-      V.block(t('lab.p04.byLevel'), t('lab.p04.byLevel.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, values: [{ key: 'hoard', value: x.value }, { key: 'starved', value: x.starvedShare }] })), keys: [{ key: 'hoard', label: t('lab.hoardShare') }, { key: 'starved', label: t('lab.starvedShare') }], format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.hoard_share }] }), table([t('col.level'), t('col.players'), t('lab.hoardShare'), t('lab.starvedShare'), t('lab.medianEnd'), t('lab.cost')], rows.map((x) => [x.label, x.players, pct(x.value), pct(x.starvedShare), num(x.medianEnd, 0), num(x.cost, 0)]))),
+      V.block(t('lab.p04.byLevel'), t('lab.p04.byLevel.cap'), barViews('lab.p04.byLevel', { items: rows.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, values: [{ key: 'hoard', value: x.value }, { key: 'starved', value: x.starvedShare }] })), keys: [{ key: 'hoard', label: t('lab.hoardShare') }, { key: 'starved', label: t('lab.starvedShare') }], format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.hoard_share }] }, { levels: true }), table([t('col.level'), t('col.players'), t('lab.hoardShare'), t('lab.starvedShare'), t('lab.medianEnd'), t('lab.cost')], rows.map((x) => [x.label, x.players, pct(x.value), pct(x.starvedShare), num(x.medianEnd, 0), num(x.cost, 0)]))),
     ];
   }
 
   function viewsP05(r, cfg) {
     const rows = levelRows(r);
     return [
-      V.block(t('lab.p05.byLevel'), t('lab.p05.byLevel.cap'), V.barList({ items: rows.map((x) => ({ label: x.label, sub: t('lab.opens') + ': ' + x.n + ' · ' + t('lab.purchases') + ': ' + x.purchases, value: x.value, status: x.status, side: x.side })), format: pct, band: r.range }), table([t('col.level'), t('lab.opens'), t('lab.purchases'), t('lab.p05.rate'), t('lab.browseShare')], rows.map((x) => [x.label, x.n, x.purchases, pct(x.value), pct(x.browsingShare)]))),
+      V.block(t('lab.p05.byLevel'), t('lab.p05.byLevel.cap'), barViews('lab.p05.byLevel', { items: rows.map((x) => ({ label: x.label, sub: t('lab.opens') + ': ' + x.n + ' · ' + t('lab.purchases') + ': ' + x.purchases, value: x.value, status: x.status, side: x.side })), format: pct, band: r.range }, { levels: true }), table([t('col.level'), t('lab.opens'), t('lab.purchases'), t('lab.p05.rate'), t('lab.browseShare')], rows.map((x) => [x.label, x.n, x.purchases, pct(x.value), pct(x.browsingShare)]))),
     ];
   }
 
@@ -417,7 +478,7 @@
       V.block(
         t('lab.p06.median'),
         t('lab.p06.median.cap'),
-        V.barList({ items, format: (v) => dur(v * 60) }),
+        barViews('lab.p06.median', { items, format: (v) => dur(v * 60) }, { levels: true }),
         table([t('col.level'), t('col.players'), t('lab.median'), t('lab.mean'), t('expected.min'), t('expected.max'), t('lab.p06.slowShare')], rows.map((x) => [x.label, x.players, dur(x.median), dur(x.mean), x.range ? dur(x.range.min) : null, x.range ? dur(x.range.max) : null, pct(slowShare(x))]))
       ),
     ];
@@ -427,7 +488,7 @@
         V.block(
           t('lab.p06.slow'),
           t(cfg.alarms.slow_factor === 1 ? 'lab.p06.slow.cap.one' : 'lab.p06.slow.cap', { factor: num(cfg.alarms.slow_factor, 1) }),
-          V.barList({ items: judged.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, value: slowShare(x) })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.slow_share }] })
+          barViews('lab.p06.slow', { items: judged.map((x) => ({ label: x.label, sub: t('col.players') + ': ' + x.players, value: slowShare(x) })), format: pct, domain: [0, 100], refs: [{ label: t('lab.ref.alarm'), value: cfg.alarms.slow_share }] }, { levels: true })
         )
       );
     }

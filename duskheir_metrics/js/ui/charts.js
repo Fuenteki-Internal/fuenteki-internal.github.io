@@ -211,7 +211,8 @@
   /**
    * Horizontal bars on one shared axis.
    * opts: { items: [{ label, sub, value, status, side, interval, values: [{key, value}], tip }],
-   *         keys: [{ key, label }] (grouped bars), format, band, refs, domain, integer }
+   *         keys: [{ key, label }] (grouped bars), format, band, refs, domain, integer,
+   *         mark: 'dot' (a dot on a thin stem from zero; grouped values share one line) }
    */
   function barList(opts) {
     const format = opts.format || ((v) => DH.i18n.number(v, 1));
@@ -246,14 +247,26 @@
     const rows = [];
     items.forEach((it) => {
       const bars = it.values ? it.values.map((v, k) => ({ value: v.value, color: seriesColor(k), key: v.key })) : [{ value: it.value, color: it.status ? statusColor(it.status) : 'var(--series-1)' }];
-      const track = h('div', { class: 'bars-track' + (bars.length > 1 ? ' bars-track-group' : '') });
+      const dots = opts.mark === 'dot';
+      const track = h('div', { class: 'bars-track' + (bars.length > 1 && !dots ? ' bars-track-group' : '') + (dots ? ' bars-track-dots' : '') });
       // Expected range of this row alone (KPIs judged level by level).
       if (it.band && finite(it.band.min) && finite(it.band.max)) {
         const a = x(Math.max(lo, it.band.min));
         const b = x(Math.min(hi, it.band.max));
         track.appendChild(h('span', { class: 'bars-band bars-band-row', style: 'left:' + a + '%;width:' + Math.max(0.5, b - a) + '%' }));
       }
-      for (const b of bars) {
+      if (dots) {
+        const shown = bars.filter((b) => finite(b.value)).map((b) => x(Math.max(lo, Math.min(hi, b.value))));
+        if (!shown.length) track.appendChild(h('span', { class: 'bars-empty' }, '–'));
+        else {
+          // One value: a stem from zero; several: the line that joins them.
+          const a = bars.length > 1 ? Math.min(...shown) : Math.min(zero, shown[0]);
+          const b = bars.length > 1 ? Math.max(...shown) : Math.max(zero, shown[0]);
+          track.appendChild(h('span', { class: 'bars-stem', style: 'left:' + a + '%;width:' + (b - a) + '%' }));
+          for (const bar of bars) if (finite(bar.value)) track.appendChild(h('span', { class: 'bars-dot', style: 'left:' + x(Math.max(lo, Math.min(hi, bar.value))) + '%;background:' + bar.color }));
+        }
+      }
+      for (const b of dots ? [] : bars) {
         if (!finite(b.value)) {
           track.appendChild(h('span', { class: 'bars-empty' }, '–'));
           continue;
@@ -447,7 +460,7 @@
   /**
    * opts: { series: [{ name, points: [{x, y}] }], step, markers, formatX, formatY, xLabel, yLabel,
    *         band (on y), refs (horizontal, on y), yDomain, integerX (only whole x ticks),
-   *         timeX (x in seconds, ticks on whole minutes) }
+   *         timeX (x in seconds, ticks on whole minutes), xBand and xRefs (the same on x) }
    */
   function lineChart(opts) {
     const fx = opts.formatX || ((v) => DH.i18n.number(v, 0));
@@ -462,6 +475,8 @@
     }
     if (opts.band) ysAll.push(opts.band.min, opts.band.max);
     for (const r of opts.refs || []) ysAll.push(r.value);
+    if (opts.xBand) xsAll.push(...[opts.xBand.min, opts.xBand.max].filter(finite));
+    for (const r of opts.xRefs || []) if (finite(r.value)) xsAll.push(r.value);
     const [x0, x1] = extent(xsAll);
     const yt = niceTicks(...(opts.yDomain || extent(ysAll)), 4);
     // timeX: x in seconds, ticks on whole minutes.
@@ -488,6 +503,17 @@
         const a = sy(finite(opts.band.max) ? Math.min(yt[yt.length - 1], opts.band.max) : yt[yt.length - 1]);
         const b = sy(finite(opts.band.min) ? Math.max(yt[0], opts.band.min) : yt[0]);
         svg.appendChild(s('rect', { x: m.l, y: a, width: pw, height: Math.max(1, b - a), class: 'svg-band' }));
+      }
+      if (opts.xBand && (finite(opts.xBand.min) || finite(opts.xBand.max))) {
+        const a = sx(finite(opts.xBand.min) ? Math.max(x0, opts.xBand.min) : x0);
+        const b = sx(finite(opts.xBand.max) ? Math.min(x1, opts.xBand.max) : x1);
+        svg.appendChild(s('rect', { x: a, y: m.t, width: Math.max(1, b - a), height: ph, class: 'svg-band' }));
+      }
+      for (const r of opts.xRefs || []) {
+        if (!finite(r.value)) continue;
+        const xr = sx(r.value);
+        svg.appendChild(s('line', { x1: xr, x2: xr, y1: m.t - 4, y2: m.t + ph, class: 'svg-ref' }));
+        svg.appendChild(s('text', { x: xr, y: m.t - 8, class: 'svg-ref-label', 'text-anchor': xr > width - 90 ? 'end' : xr < m.l + 90 ? 'start' : 'middle' }, r.label + ' ' + fx(r.value)));
       }
       for (const t of yt) {
         svg.appendChild(s('line', { x1: m.l, x2: width - m.r, y1: sy(t), y2: sy(t), class: 'svg-grid' }));
@@ -549,7 +575,197 @@
       return svg;
     };
     const keys = series.length > 1 ? legend(series.map((sr, i) => ({ label: sr.name, color: sr.color || seriesColor(i), shape: 'line' }))) : null;
-    return h('div', { class: 'viz' }, keys, responsive(draw), refLegend(opts.band, opts.refs, fy));
+    return h('div', { class: 'viz' }, keys, responsive(draw), refLegend(opts.band, opts.refs, fy), opts.xBand || opts.xRefs ? refLegend(opts.xBand, opts.xRefs, fx) : null);
+  }
+  // endregion
+
+  // region Distributions (SVG)
+  function quantile(sorted, q) {
+    if (!sorted.length) return null;
+    const pos = (sorted.length - 1) * q;
+    const i = Math.floor(pos);
+    return sorted[i] + (sorted[Math.min(i + 1, sorted.length - 1)] - sorted[i]) * (pos - i);
+  }
+
+  /**
+   * One dot per observation along x, spread vertically so that close values do not hide one
+   * another, over the box of the quartiles and the median.
+   * opts: { values, format, band, refs, xLabel, domain }
+   */
+  function strip(opts) {
+    const values = opts.values.filter(finite).sort((a, b) => a - b);
+    const format = opts.format || ((v) => DH.i18n.number(v, 1));
+    if (!values.length) return h('p', { class: 'muted' }, DH.i18n.t('viz.noData'));
+    const [q1, med, q3] = [0.25, 0.5, 0.75].map((q) => quantile(values, q));
+    const ext = opts.domain || extent(values.concat(opts.band ? [opts.band.min, opts.band.max] : []).concat((opts.refs || []).map((r) => r.value)));
+    const ticks = niceTicks(ext[0], ext[1], 5);
+    const lo = ticks[0];
+    const hi = ticks[ticks.length - 1];
+    // Values that fall in the same column are stacked around the middle line; the plot grows
+    // with the tallest stack, and the dots shrink when even the tallest plot is not enough.
+    const stacks = (r, pw, xs) => {
+      const used = new Map();
+      let top = 0;
+      const offsets = values.map((v) => {
+        const col = Math.round(xs(v) / (r * 2));
+        const k = used.get(col) || 0;
+        used.set(col, k + 1);
+        top = Math.max(top, k);
+        return (k % 2 ? 1 : -1) * Math.ceil(k / 2) * r * 1.7;
+      });
+      return { offsets, height: (Math.ceil(top / 2) * 2 + 2) * r * 1.7 };
+    };
+    const draw = (width) => {
+      const m = { l: 16, r: 16, t: 24, b: 34 };
+      const pw = width - m.l - m.r;
+      const xs = (v) => m.l + ((v - lo) / (hi - lo || 1)) * pw;
+      let r = 3.5;
+      let st = stacks(r, pw, xs);
+      if (st.height > 240) {
+        r = Math.max(1.5, r * Math.sqrt(240 / st.height));
+        st = stacks(r, pw, xs);
+      }
+      const ph = Math.max(80, Math.min(240, st.height + 8));
+      const H = ph + m.t + m.b;
+      const svg = s('svg', { width, height: H, viewBox: '0 0 ' + width + ' ' + H, role: 'img', 'aria-label': opts.label || '' });
+      if (opts.band && (finite(opts.band.min) || finite(opts.band.max))) {
+        const a = xs(finite(opts.band.min) ? Math.max(lo, opts.band.min) : lo);
+        const b = xs(finite(opts.band.max) ? Math.min(hi, opts.band.max) : hi);
+        svg.appendChild(s('rect', { x: a, y: m.t, width: Math.max(1, b - a), height: ph, class: 'svg-band' }));
+      }
+      for (const t of ticks) {
+        svg.appendChild(s('line', { x1: xs(t), x2: xs(t), y1: m.t, y2: m.t + ph, class: 'svg-grid' }));
+        svg.appendChild(s('text', { x: xs(t), y: H - m.b + 16, class: 'svg-tick', 'text-anchor': 'middle' }, format(t)));
+      }
+      const mid = m.t + ph / 2;
+      const box = s('rect', { x: xs(q1), y: mid - ph * 0.3, width: Math.max(1, xs(q3) - xs(q1)), height: ph * 0.6, rx: 4, class: 'svg-box' });
+      bindTip(box, [{ value: format(med), label: DH.i18n.t('viz.median') }, { value: format(q1) + ' – ' + format(q3), label: DH.i18n.t('viz.quartiles') }, { value: 'n = ' + values.length, label: '' }]);
+      svg.appendChild(box);
+      values.forEach((v, i) => {
+        const dot = s('circle', { cx: xs(v), cy: Math.max(m.t + r, Math.min(m.t + ph - r, mid + st.offsets[i])), r, class: 'svg-strip-dot' });
+        bindTip(dot, [{ value: format(v), label: opts.xLabel || '' }]);
+        svg.appendChild(dot);
+      });
+      svg.appendChild(s('line', { x1: xs(med), x2: xs(med), y1: mid - ph * 0.3, y2: mid + ph * 0.3, class: 'svg-median' }));
+      for (const ref of opts.refs || []) {
+        if (!finite(ref.value)) continue;
+        const xr = xs(ref.value);
+        svg.appendChild(s('line', { x1: xr, x2: xr, y1: m.t - 4, y2: m.t + ph, class: 'svg-ref' }));
+        svg.appendChild(s('text', { x: Math.min(width - m.r, Math.max(m.l, xr)), y: m.t - 8, class: 'svg-ref-label', 'text-anchor': xr > width - 90 ? 'end' : xr < m.l + 90 ? 'start' : 'middle' }, ref.label + ' ' + format(ref.value)));
+      }
+      if (opts.xLabel) svg.appendChild(s('text', { x: m.l + pw / 2, y: H - 2, class: 'svg-title', 'text-anchor': 'middle' }, opts.xLabel));
+      return svg;
+    };
+    const keys = h('ul', { class: 'viz-legend' }, h('li', null, h('span', { class: 'viz-key viz-key-box' }), DH.i18n.t('viz.quartiles') + ': ' + format(q1) + ' – ' + format(q3)), h('li', null, h('span', { class: 'viz-key viz-key-line' }), DH.i18n.t('viz.median') + ': ' + format(med)));
+    return h('div', { class: 'viz' }, keys, responsive(draw), refLegend(opts.band, null, format));
+  }
+
+  /** Share of observations at or below each value (empirical cumulative distribution). */
+  function ecdf(opts) {
+    const values = opts.values.filter(finite).sort((a, b) => a - b);
+    const n = values.length;
+    const points = values.map((v, i) => ({ x: v, y: ((i + 1) / n) * 100 }));
+    if (n) points.unshift({ x: values[0], y: 0 });
+    return lineChart({
+      series: [{ name: DH.i18n.t('viz.cumulative'), points }],
+      step: true,
+      formatX: opts.format,
+      formatY: (v) => DH.i18n.number(v, 0) + ' %',
+      yDomain: [0, 100],
+      xBand: opts.band,
+      xRefs: opts.refs,
+      xLabel: opts.xLabel,
+      yLabel: DH.i18n.t('viz.cumulative'),
+    });
+  }
+  // endregion
+
+  // region Donut (SVG)
+  /** Parts of one whole; at most DONUT_MAX parts, since more slices stop being comparable. */
+  const DONUT_MAX = 5;
+
+  /** opts: { parts: [{ label, value }], format, label }; returns null with more than DONUT_MAX parts. */
+  function donut(opts) {
+    const parts = opts.parts.filter((p) => finite(p.value) && p.value > 0);
+    if (parts.length > DONUT_MAX) return null;
+    const total = parts.reduce((a, p) => a + p.value, 0);
+    if (!total) return h('p', { class: 'muted' }, DH.i18n.t('viz.noData'));
+    const format = opts.format || ((v) => DH.i18n.number(v, 0));
+    const share = (v) => DH.i18n.number((v / total) * 100, 0) + ' %';
+    const R = 80;
+    const r = 50;
+    const svg = s('svg', { width: 2 * R + 8, height: 2 * R + 8, viewBox: [-R - 4, -R - 4, 2 * R + 8, 2 * R + 8].join(' '), role: 'img', 'aria-label': opts.label || '', class: 'donut-svg' });
+    let a0 = -Math.PI / 2;
+    parts.forEach((p, i) => {
+      const a1 = a0 + (p.value / total) * Math.PI * 2;
+      const color = p.color || seriesColor(i);
+      let el;
+      if (parts.length === 1) {
+        el = s('path', { d: 'M0,' + -R + 'A' + R + ',' + R + ' 0 1 1 0,' + R + 'A' + R + ',' + R + ' 0 1 1 0,' + -R + 'M0,' + -r + 'A' + r + ',' + r + ' 0 1 0 0,' + r + 'A' + r + ',' + r + ' 0 1 0 0,' + -r + 'Z', style: 'fill:' + color, 'fill-rule': 'evenodd' });
+      } else {
+        const big = a1 - a0 > Math.PI ? 1 : 0;
+        const pt = (rad, a) => (rad * Math.cos(a)).toFixed(2) + ',' + (rad * Math.sin(a)).toFixed(2);
+        el = s('path', { d: 'M' + pt(R, a0) + 'A' + R + ',' + R + ' 0 ' + big + ' 1 ' + pt(R, a1) + 'L' + pt(r, a1) + 'A' + r + ',' + r + ' 0 ' + big + ' 0 ' + pt(r, a0) + 'Z', style: 'fill:' + color, class: 'donut-part' });
+      }
+      bindTip(el, [{ value: format(p.value) + ' (' + share(p.value) + ')', label: p.label, color }]);
+      svg.appendChild(el);
+      a0 = a1;
+    });
+    svg.appendChild(s('text', { x: 0, y: 2, class: 'donut-total', 'text-anchor': 'middle' }, format(total)));
+    svg.appendChild(s('text', { x: 0, y: 20, class: 'svg-tick', 'text-anchor': 'middle' }, opts.totalLabel || DH.i18n.t('viz.total')));
+    const list = h(
+      'ul',
+      { class: 'donut-legend' },
+      parts.map((p, i) => h('li', null, h('span', { class: 'viz-key', style: 'background:' + (p.color || seriesColor(i)) }), h('span', null, p.label), h('strong', null, share(p.value)), h('small', null, format(p.value))))
+    );
+    return h('div', { class: 'viz donut' }, svg, list);
+  }
+  // endregion
+
+  // region Chart switcher
+  // The chosen view of each chart is kept by key for the rest of the visit, so that it survives
+  // a re-render (filters, language) and is shared by the Lab, the presentation and the report.
+  const VIEW_CHOICE = new Map();
+
+  /**
+   * Alternative views of the same data, with small buttons to switch between them.
+   * views: [{ key, label, title, render() }], the first being the default. Views whose render
+   * returns null are left out. Fires a bubbling 'viz-switch' event after every switch.
+   */
+  function views(key, list) {
+    const built = new Map();
+    const render = (v) => {
+      if (!built.has(v.key)) built.set(v.key, v.render());
+      return built.get(v.key);
+    };
+    const usable = list.filter((v) => v && render(v));
+    if (!usable.length) return h('p', { class: 'muted' }, DH.i18n.t('viz.noData'));
+    if (usable.length === 1) return render(usable[0]);
+    const body = h('div', { class: 'viz-switch-body' });
+    const buttons = usable.map((v) =>
+      h('button', { type: 'button', 'data-view': v.key, title: v.title || v.label, onclick: () => show(v.key, true) }, v.label)
+    );
+    const wrap = h(
+      'div',
+      { class: 'viz-switch' },
+      h('div', { class: 'viz-switch-bar' }, h('span', { class: 'muted' }, DH.i18n.t('viz.switch')), h('div', { class: 'segmented segmented-page viz-switch-group', role: 'group', 'aria-label': DH.i18n.t('viz.switch') }, buttons)),
+      body
+    );
+    function show(k, user) {
+      const v = usable.find((x) => x.key === k) || usable[0];
+      if (user) VIEW_CHOICE.set(key, v.key);
+      buttons.forEach((b) => {
+        const on = b.dataset.view === v.key;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      wrap.dataset.view = v.key;
+      // Built views are kept, so that switching back does not redraw them.
+      body.replaceChildren(render(v));
+      if (user) wrap.dispatchEvent(new root.CustomEvent('viz-switch', { bubbles: true, detail: { key, view: v.key } }));
+    }
+    show(VIEW_CHOICE.get(key) || usable[0].key, false);
+    return wrap;
   }
   // endregion
 
@@ -807,5 +1023,5 @@
   }
   // endregion
 
-  DH.viz = { barList, segmented, matrix, histogram, lineChart, cellMap, mapToggle, bullet, stat, block, legend, niceTicks, statusColor, seriesColor, bindTip, steps: { heat: HEAT_STEPS, discovery: DISCOVERY_STEPS } };
+  DH.viz = { barList, segmented, matrix, histogram, lineChart, strip, ecdf, donut, views, DONUT_MAX, cellMap, mapToggle, bullet, stat, block, legend, niceTicks, statusColor, seriesColor, bindTip, steps: { heat: HEAT_STEPS, discovery: DISCOVERY_STEPS } };
 })(typeof window !== 'undefined' ? window : globalThis);
