@@ -161,7 +161,7 @@
       kicker: t('pres.kicker.frame'),
       title: t('pres.objectives.title'),
       body: [
-        h('div', { class: 'objectives-head' }, h('p', { class: 'slide-lead objectives-lead' }, t('pres.objectives.lead')), gameplayClip()),
+        h('div', { class: 'objectives-head' }, h('p', { class: 'slide-lead objectives-lead' }, t('pres.objectives.lead')), gameplayClip('combat_duskheir', t('pres.objectives.clip'))),
         fitBox(
           'objectives-pillars',
           h(
@@ -182,9 +182,9 @@
     };
   }
 
-  /** A short muted loop of combat, next to the goal of the analysis. The poster is what prints. */
-  function gameplayClip() {
-    const video = h('video', { class: 'objectives-clip', src: 'img/combat_duskheir.mp4', poster: 'img/combat_duskheir.jpg', autoplay: '', loop: '', muted: '', playsinline: '', preload: 'auto', 'aria-label': t('pres.objectives.clip') });
+  /** A short muted loop of gameplay (img/<name>.mp4, with img/<name>.jpg as poster). The poster is what prints. */
+  function gameplayClip(name, label) {
+    const video = h('video', { class: 'gameplay-clip', src: 'img/' + name + '.mp4', poster: 'img/' + name + '.jpg', autoplay: '', loop: '', muted: '', playsinline: '', preload: 'auto', 'aria-label': label });
     // The muted attribute set from script does not mute the element: autoplay needs the property.
     video.muted = true;
     video.play().catch(() => {});
@@ -582,6 +582,13 @@
         return;
       }
       const fig = c.block();
+      // Dusk: figures and chart on the left half, the move itself playing on the right.
+      if (item.id === 'dusk') {
+        const left = h('div', { class: 'clip-left' }, c.stats.length ? findingStats(c) : null, fitBox('slide-fig fit-grow', fig));
+        const body = h('div', { class: 'clip-cols' }, left, h('figure', { class: 'clip-side' }, gameplayClip('ultimate_dusk', t('fd.dusk.clip'))));
+        list.push({ kind: 'finding', nav: c.title, kicker, title: c.title, source: c.source, body });
+        return;
+      }
       const body = c.stats.length ? h('div', { class: 'slide-cols finding-cols' }, fitBox('', findingStats(c)), fitBox('slide-fig fit-grow', fig)) : fitBox('slide-fig fit-grow', fig);
       list.push({ kind: 'finding', nav: c.title, kicker, title: c.title, source: c.source, body });
     });

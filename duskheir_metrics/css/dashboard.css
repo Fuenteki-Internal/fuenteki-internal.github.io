@@ -2142,7 +2142,7 @@ tr.row-changed td:first-child {
   line-height: 1.45;
 }
 
-.objectives-clip {
+.gameplay-clip {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -2778,6 +2778,33 @@ tr.row-changed td:first-child {
 .reading-finding {
   border-left-color: var(--accent);
   font-size: 15px;
+}
+
+/* A finding with a gameplay clip: figures and chart on the left, the clip on the right. */
+.clip-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.clip-left {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 18px;
+  min-height: 0;
+}
+
+.clip-left .finding-stats-slide {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  height: auto;
+}
+
+.clip-side {
+  display: grid;
+  align-content: center;
+  margin: 0;
 }
 
 /* Finding slides: the key figures beside the chart, large enough to read from the room. */
@@ -3758,8 +3785,12 @@ html.lightbox-open {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .objectives-clip {
+  .gameplay-clip {
     max-width: 420px;
+  }
+
+  .clip-cols {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .slide-board .dash-grid {
