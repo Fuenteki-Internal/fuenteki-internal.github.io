@@ -307,11 +307,13 @@
       return h(
         'div',
         { class: 'small-multiple section-photo' },
-        h(
-          'div',
-          { class: 'section-shot' },
-          h('img', { src: s.image, alt: name }),
-          s.exit ? h('span', { class: 'section-exit', style: 'left:' + clamp(s.exit[0]) + '%;top:' + clamp(s.exit[1]) + '%' }, t('lab.pl01.exit')) : null
+        DH.lightbox.mark(
+          h(
+            'div',
+            { class: 'section-shot' },
+            h('img', { src: s.image, alt: name }),
+            s.exit ? h('span', { class: 'section-exit', style: 'left:' + clamp(s.exit[0]) + '%;top:' + clamp(s.exit[1]) + '%' }, t('lab.pl01.exit')) : null
+          )
         ),
         h(
           'div',

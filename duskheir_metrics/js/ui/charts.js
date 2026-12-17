@@ -754,7 +754,7 @@
       { class: 'viz' },
       kinds,
       usedKinds.length ? markerLegend(usedKinds) : null,
-      responsive(draw, 'viz-map'),
+      DH.lightbox.mark(responsive(draw, 'viz-map'), () => cellMap(opts)),
       cells.length ? stepLegend(HEAT_STEPS, 0, max, opts.legendLabel, format) : null,
       markers.some((p) => finite(p.value)) ? (opts.markerSteps ? stepLegend(opts.markerSteps, 0, 100, opts.markerLegendLabel, markerFormat) : seqLegend(0, 100, opts.markerLegendLabel, markerFormat, map ? MAP_LOW_T : 0)) : null
     );

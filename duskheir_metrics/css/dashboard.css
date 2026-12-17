@@ -2391,6 +2391,118 @@ tr.row-changed td:first-child {
   font-size: 14px;
 }
 
+/* Enlarged view of images and maps (js/ui/lightbox.js) */
+.zoomable {
+  position: relative;
+  cursor: zoom-in;
+}
+
+.zoomable::after {
+  content: '⤢';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 0.95rem;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.zoomable:hover::after,
+.zoomable:focus-visible::after {
+  opacity: 1;
+}
+
+.zoomable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lightbox .zoomable {
+  cursor: default;
+}
+
+.lightbox .zoomable::after {
+  display: none;
+}
+
+html.lightbox-open {
+  overflow: hidden;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.5rem, 2vw, 1.5rem);
+  background: rgba(8, 8, 18, 0.82);
+}
+
+.lightbox-panel {
+  width: min(100%, 1600px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  overflow: auto;
+}
+
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lightbox-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.lightbox-counter {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lightbox-nav[hidden] {
+  display: none;
+}
+
+.lightbox-stage {
+  min-height: 0;
+}
+
+.lightbox-stage .section-shot {
+  width: min(100%, calc(78vh * 16 / 9));
+  margin: 0 auto;
+}
+
+.lightbox-stage .section-exit {
+  font-size: 0.95rem;
+}
+
+@media print {
+  .lightbox {
+    display: none !important;
+  }
+}
+
 /* Platforming sections: photo from the gameplay camera with its legend (PL01) */
 .section-photos {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -2936,6 +3048,43 @@ tr.row-changed td:first-child {
   background: transparent;
   border: 1px solid var(--border);
   box-shadow: none;
+}
+
+/* Section photos as thumbnails, so the whole figure fits on one A4 page. */
+.rep-paper .section-photos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 0.6rem;
+}
+
+.rep-paper .section-shot {
+  border-radius: 4px;
+}
+
+.rep-paper .section-legend h4 {
+  margin: 0.3rem 0 0.1rem;
+  font-size: 0.78rem;
+}
+
+.rep-paper .section-legend p {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.rep-paper .section-id {
+  display: none;
+}
+
+.rep-paper .section-exit {
+  font-size: 0.6rem;
+  padding: 0 0.3rem;
+}
+
+@media (max-width: 640px) {
+  .rep-paper .section-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .rep-paper .table-wrap {

@@ -12,8 +12,8 @@
   const V = DH.viz;
 
   const PREFS_KEY = 'dh.report';
-  // KPIs whose maps are added as a second figure, and the position of the map view in the Lab.
-  const MAP_VIEWS = { E01: 2, E02: 1, PL02: 1 };
+  // KPIs whose maps (or section photos) are added as a second figure, and their position in the Lab.
+  const MAP_VIEWS = { E01: 2, E02: 1, PL01: 3, PL02: 1 };
 
   const ui = Object.assign({ appendices: true }, readPrefs());
 
