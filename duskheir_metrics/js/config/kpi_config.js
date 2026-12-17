@@ -15,7 +15,7 @@
     version: 1,
     filters: {
       build: '',
-      min_active_s: 600,
+      min_active_s: 200,
       require_session_started: true,
       experience_group: '',
       control_scheme: '',
@@ -39,12 +39,12 @@
         alarms: { low_health_pct: 10, low_health_share: 25, dominant_share: 50, min_hits_taken: 5 },
       },
       C04: {
-        expected: { min: 10, max: 30 },
+        expected: { min: 3, max: 10 },
         policy: { below: 'alarm', above: 'notice' },
         alarms: { unread_rate: 5, min_windows: 20, never_share: 50 },
       },
       C05: {
-        expected: { min: 200, max: 400 },
+        expected: { min: 200, max: 1000 },
         policy: { below: 'alarm', above: 'notice' },
         alarms: { only_gates_share: 50 },
       },

@@ -3,7 +3,7 @@
  * Implements the rules of the GDD (Playtest protocol, Data validation):
  *  1. Only the target build_id is analysed (by default the build with most events).
  *  2. A session needs a session_started event.
- *  3. A session with less than min_active_s of active play (600 s) is excluded.
+ *  3. A session with less than min_active_s of active play (200 s by default) is excluded.
  *  4. Starts without a closing event are counted as incomplete; KPIs read closing events
  *     only, so those attempts never enter a completion or success denominator.
  *  5. Position samples: duplicates and non-finite or out-of-bounds coordinates are dropped,
