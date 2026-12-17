@@ -784,7 +784,7 @@
 
   /**
    * Saves the slides as a PDF through the print dialog of the browser, one slide per page at
-   * 1280 × 720 and in the light theme. All slides are shown unscaled and fitted before the
+   * 1280 × 720 and in the theme on screen. All slides are shown unscaled and fitted before the
    * dialog opens; when it closes, the view returns to the slide that was open. The document
    * mode switches to slides first, because the PDF always keeps the slide layout.
    */
@@ -804,10 +804,8 @@
     if (!current) return;
     const html = root.document.documentElement;
     const { stage, frameEl, els } = current;
-    const theme = html.dataset.theme;
     const title = root.document.title;
     printing = true;
-    html.dataset.theme = 'day';
     html.classList.add('pres-printing');
     // The print dialog takes its paper from the default page, which is the A4 portrait page of
     // the report; a landscape slide would come out turned and shrunk inside it, with the
@@ -829,7 +827,6 @@
       printing = false;
       html.classList.remove('pres-printing');
       pageStyle.remove();
-      if (theme) html.dataset.theme = theme;
       root.document.title = title;
       if (current) {
         go(ui.index);

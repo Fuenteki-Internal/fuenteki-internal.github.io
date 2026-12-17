@@ -1777,7 +1777,7 @@ tr.row-changed td:first-child {
     box-shadow: none;
   }
 
-  body {
+  [data-theme='day'] body {
     background: #fff;
     color: #000;
   }
@@ -4195,8 +4195,22 @@ html.lightbox-open {
 
 @media print {
   body {
-    background: #ffffff;
     font-size: 10.5pt;
+  }
+
+  /* The PDF keeps the theme on screen: white paper in the day theme, the dark paper at night. */
+  [data-theme='day'] body {
+    background: #ffffff;
+  }
+
+  [data-theme='night'] body {
+    background: var(--surface);
+  }
+
+  [data-theme='night'],
+  [data-theme='night'] * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .topbar,
@@ -4312,8 +4326,12 @@ html.pres-printing .pres-frame {
 }
 
 @media print {
-  html.pres-printing body {
+  html.pres-printing[data-theme='day'] body {
     background: #ffffff;
+  }
+
+  html.pres-printing[data-theme='night'] body {
+    background: var(--bg);
   }
 
   html.pres-printing .page.presentation {

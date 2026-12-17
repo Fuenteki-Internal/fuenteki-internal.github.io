@@ -704,25 +704,7 @@
     );
   }
 
-  // Printing always uses the light theme; the chosen theme returns afterwards. Charts read
-  // their colours from CSS variables, so they follow without being drawn again.
-  let printTheme = null;
-  function listenPrint() {
-    if (listenPrint.done) return;
-    listenPrint.done = true;
-    root.addEventListener('beforeprint', () => {
-      const html = root.document.documentElement;
-      printTheme = html.dataset.theme;
-      html.dataset.theme = 'day';
-    });
-    root.addEventListener('afterprint', () => {
-      if (printTheme) root.document.documentElement.dataset.theme = printTheme;
-      printTheme = null;
-    });
-  }
-
   function render(state) {
-    listenPrint();
     const main = h('main', { class: 'page report' });
     if (!state.output) {
       main.appendChild(DH.dom.card(t('nav.report'), t('rep.noData'), h('a', { href: '#admin', class: 'button' }, t('nav.admin')), { wide: true }));

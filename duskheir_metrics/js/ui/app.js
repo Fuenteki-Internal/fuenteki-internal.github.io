@@ -399,8 +399,30 @@
     render();
   }
 
+  /**
+   * Printing keeps the theme on screen. In the night theme the whole sheet, margins included, is
+   * painted in the colour of the slide background (presentation) or of the paper (report);
+   * browsers leave the page margins white otherwise.
+   */
+  function listenPrint() {
+    let style = null;
+    root.addEventListener('beforeprint', () => {
+      const html = root.document.documentElement;
+      if (html.dataset.theme !== 'night') return;
+      const css = root.getComputedStyle(html);
+      const color = css.getPropertyValue(html.classList.contains('pres-printing') ? '--bg' : '--surface').trim();
+      style = DH.dom.h('style', { id: 'print-page-bg' }, '@page { background: ' + color + '; }');
+      root.document.head.appendChild(style);
+    });
+    root.addEventListener('afterprint', () => {
+      if (style) style.remove();
+      style = null;
+    });
+  }
+
   async function init() {
     const p = prefs();
+    listenPrint();
     DH.i18n.setLang(p.lang || ((root.navigator.language || 'es').startsWith('es') ? 'es' : 'en'));
     applyTheme(p.theme || 'night');
     state.config = DH.store.loadConfig();
