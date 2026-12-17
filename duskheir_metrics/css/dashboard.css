@@ -2523,6 +2523,180 @@ tr.row-changed td:first-child {
   font-variant-numeric: tabular-nums;
 }
 
+/* Joint reading: answer to the objectives, crossed sources, findings and next steps (js/ui/findings.js) */
+.verdict-table th[scope='row'] {
+  width: 26%;
+  font-size: 15px;
+}
+
+.verdict-table td:nth-child(2) {
+  width: 15%;
+  white-space: nowrap;
+}
+
+.check-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.check-icon {
+  display: inline-block;
+  width: 1.1em;
+  font-weight: 700;
+}
+
+.check-pass .check-icon {
+  color: var(--ok);
+}
+
+.check-fail .check-icon {
+  color: var(--alarm);
+}
+
+.check-fail {
+  color: var(--text);
+}
+
+.source-matrix th,
+.source-matrix td {
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.source-matrix th[scope='row'] {
+  text-align: left;
+  font-size: 14px;
+}
+
+.matrix-dot.on {
+  color: var(--accent);
+  font-size: 15px;
+}
+
+[data-theme='day'] .matrix-dot.on {
+  color: var(--series-1);
+}
+
+.finding-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.finding-lead {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.finding-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.finding-stat {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.finding-stat strong {
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.finding-stat span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.reading-finding {
+  border-left-color: var(--accent);
+  font-size: 15px;
+}
+
+.zones-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.zones-table td:last-child {
+  font-size: 14px;
+}
+
+.steps-table td {
+  font-size: 13.5px;
+  vertical-align: top;
+}
+
+.steps-table td:nth-child(3) {
+  font-weight: 600;
+}
+
+.chip-priority-high {
+  color: var(--alarm);
+}
+
+.chip-priority-medium {
+  color: var(--missing);
+}
+
+.chip-priority-low {
+  color: var(--notice);
+}
+
+.objective-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.objective-cards .conclusion p {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+}
+
+.conclusions > .reading-finding {
+  margin-top: 16px;
+}
+
+.slide-zone-map {
+  --map-max-h: 470px;
+}
+
+.svg-badge circle {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.svg-badge text {
+  fill: var(--accent-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rep-paper .finding-stats {
+  margin: 0.6em 0;
+}
+
+.rep-paper .check-list {
+  font-size: 0.92em;
+}
+
+@media (max-width: 760px) {
+  .objective-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Combat roster: enemies of the game and composition of the encounters (js/ui/roster.js) */
 .roster-panel .viz-grid {
   grid-template-columns: minmax(0, 1fr);

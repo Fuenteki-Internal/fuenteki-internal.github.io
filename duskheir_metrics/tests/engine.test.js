@@ -33,6 +33,7 @@ const SCRIPTS = [
   'js/engine/participants.js',
   'js/engine/kpis.js',
   'js/engine/compare.js',
+  'js/engine/findings.js',
 ];
 
 function loadDH() {
@@ -100,6 +101,18 @@ async function main() {
   }
   console.log('ok   statistics helpers (' + checks.length + ' checks)');
 
+  // Every criterion and next step of the joint reading has its texts in both languages.
+  const i18nText = fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8');
+  const engineText = fs.readFileSync(path.join(ROOT, 'js/engine/findings.js'), 'utf8');
+  const textKeys = [];
+  for (const m of engineText.matchAll(/check\('(\w+)'/g)) textKeys.push('fd.check.' + m[1], 'fd.short.' + m[1], 'fd.shortNo.' + m[1]);
+  for (const m of engineText.matchAll(/key: '(\w+)', objective:/g)) textKeys.push('fd.step.' + m[1] + '.action', 'fd.step.' + m[1] + '.evidence');
+  const missingTexts = textKeys.filter((k) => i18nText.split("'" + k + "':").length !== 3);
+  if (missingTexts.length) {
+    console.error('FAIL joint reading texts missing in a language: ' + missingTexts.join(', '));
+    failures++;
+  } else console.log('ok   joint reading texts (' + textKeys.length + ' keys in both languages)');
+
   if (!inputs.length) {
     console.log('No export given; only the static checks ran.');
     process.exit(failures ? 1 : 0);
@@ -151,6 +164,12 @@ async function main() {
   const part = DH.participants.summarize(dataset.included);
   console.log('\nParticipants (' + part.n + ' sessions; control scheme timed in ' + part.minutes.timed + ', ' + fmt(part.minutes.keyboard_mouse, 1) + ' min keyboard_mouse, ' + fmt(part.minutes.gamepad, 1) + ' min gamepad)');
   for (const d of part.dims) console.log('  ' + d.key.padEnd(16) + (d.available ? d.values.map((v) => v.value + ' (' + v.count + ')').join(', ') : '-'));
+
+  const f = DH.findings.compute(dataset, config, out);
+  console.log('\nJoint reading: ' + f.sample.recorded + ' devices recorded, ' + f.sample.analysed + ' analysed');
+  for (const v of f.verdicts) console.log('  ' + v.objective + ' ' + v.status.padEnd(8) + ' ' + v.checks.map((c) => c.key + (c.pass === true ? '+' : c.pass === false ? '-' : '?')).join(' '));
+  console.log('  Zones: ' + f.zones.top.map((z) => DH.findings.zoneName(z) + ' (' + z.players + ')').join('; '));
+  console.log('  Steps: ' + f.steps.map((s) => s.key + '/' + s.priority).join(', '));
 
   if (parts.length === 2) {
     const single = parts.map((p) => {

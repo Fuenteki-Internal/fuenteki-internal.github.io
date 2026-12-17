@@ -152,6 +152,62 @@
   }
   // endregion
 
+  // region Joint reading
+  /** A table built elsewhere (the findings tables), numbered like the others. */
+  function tableNode(ctx, title, node, note) {
+    ctx.table++;
+    return h(
+      'div',
+      { class: 'rep-table' },
+      h('p', { class: 'rep-label' }, h('strong', null, t('rep.table', { n: ctx.table })), h('em', null, title)),
+      node,
+      note ? h('p', { class: 'rep-note' }, h('em', null, t('rep.note') + '.'), ' ', note) : null
+    );
+  }
+
+  /** Findings of the joint analysis: answer to each objective, sources crossed and one subsection per finding. */
+  function findingsSection(ctx, number) {
+    const state = ctx.state;
+    const F = DH.ui.findings;
+    const f = F.of(state);
+    if (!f) return null;
+    return section(ctx, number, t('rep.findings'), () => {
+      const crit = DH.findings.CRITERIA;
+      const body = [
+        para(t('rep.fd.p1', { radius: num(DH.findings.ZONE_RADIUS_M, 0) })),
+        para(t('fd.verdicts.lead', { met: num(crit.met, 0), partial: num(crit.partial, 0) })),
+        tableNode(ctx, t('rep.fd.verdicts'), F.verdictTable(f)),
+        tableNode(ctx, t('rep.fd.matrix'), F.matrixTable(f), t('fd.matrix.note')),
+      ];
+      f.list.forEach((item, i) => {
+        let c;
+        try {
+          c = F.card(state, item.id);
+        } catch (e) {
+          c = null;
+        }
+        if (!c) return;
+        const sub = number + '.' + (i + 1);
+        body.push(
+          subsection(ctx, sub, c.title, () => {
+            const parts = [para(c.lead)];
+            if (c.table) {
+              parts.push(tableNode(ctx, t('rep.fd.zones'), c.table));
+              parts.push(para(c.reading));
+              for (const lv of F.zoneLevels(f)) parts.push(figure(ctx, F.zoneMap(f, lv), c.source));
+            } else {
+              parts.push(para(c.reading));
+              parts.push(figure(ctx, c.block(), c.source));
+            }
+            return parts;
+          })
+        );
+      });
+      return body;
+    });
+  }
+  // endregion
+
   // region Text of the results
   function statusSentence(r) {
     const range = formatRange(r.range, r.unit);
@@ -532,6 +588,8 @@
     items.push(t('pres.limits.validation', { excluded: num(rep.sessionsTotal - rep.sessionsIncluded, 0), total: num(rep.sessionsTotal, 0), share: pct(rep.excludedShare), min: state.config.filters.min_active_s }));
     items.push(t('pres.limits.attempts'), t('pres.limits.sampling'), t('pres.limits.cells'), t('pres.limits.build', { build: state.dataset.targetBuild || '–' }), t('rep.limits.config'));
     if (schemeMinutes(state.dataset.included).timed < state.dataset.included.length) items.push(t('rep.limits.scheme'));
+    const f = DH.ui.findings.of(state);
+    if (f) items.push(...DH.ui.findings.limitations(f, state));
     return section(ctx, number, t('pres.limits.title'), h('ul', { class: 'rep-list' }, items.map((x) => h('li', null, x))));
   }
 
@@ -551,12 +609,24 @@
     if (missing.length) steps.push(t('pres.next.reference', { list: missing.map((id) => pick(DH.kpiMeta.kpis[id].name)).join(', ') }));
     if (state.dataset.report.sessionsIncluded < minPlayers) steps.push(t('pres.next.sample', { n: minPlayers }));
     steps.push(t('pres.next.compare'));
-    return section(ctx, number, t('pres.conclusions.title'), [
+    const F = DH.ui.findings;
+    const f = F.of(state);
+    const opening = [
       para(count('rep.concl.p1', alarm.length, { total: num(out.order.length, 0) }, true) + ' ' + count('rep.concl.ok', ok.length, { list: listText(ok.map((id) => pick(DH.kpiMeta.kpis[id].name))) }, true)),
       para(state.dataset.report.sessionsIncluded < minPlayers ? t('rep.concl.exploratory', { min: minPlayers }) : t('rep.concl.sample')),
-      h('h3', null, t('pres.next.title')),
-      h('ol', { class: 'rep-list' }, steps.map((s) => h('li', null, s))),
-    ]);
+    ];
+    if (!f) return section(ctx, number, t('pres.conclusions.title'), opening.concat([h('h3', null, t('pres.next.title')), h('ol', { class: 'rep-list' }, steps.map((s) => h('li', null, s)))]));
+    const objectives = f.verdicts.map((v) =>
+      h('p', null, h('strong', null, F.objectiveName(v.objective) + ' '), F.statusChip(v.status), ' ', F.conclusionText(v))
+    );
+    return section(ctx, number, t('pres.conclusions.title'), () =>
+      opening.concat(objectives, [
+        para(F.overallText(f)),
+        h('h3', null, t('pres.next.title')),
+        para(t('fd.steps.lead')),
+        tableNode(ctx, t('rep.fd.steps'), F.stepsTable(f)),
+      ])
+    );
   }
 
   function references(ctx) {
@@ -664,6 +734,7 @@
     const hasCompare = base && other && base !== other;
     let n = 4;
     const body = [introduction(ctx), method(ctx), resultsSection(ctx, groups)];
+    if (DH.ui.findings.of(state)) body.push(findingsSection(ctx, n++));
     if (hasCompare) body.push(comparisonSection(ctx, n++));
     body.push(discussion(ctx, n++, groups), limitations(ctx, n++), conclusions(ctx, n++), references(ctx));
     if (ui.appendices) body.push(appendixEvents(ctx), appendixConfig(ctx), appendixAlarms(ctx));

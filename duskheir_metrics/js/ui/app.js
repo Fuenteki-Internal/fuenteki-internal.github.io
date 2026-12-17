@@ -56,6 +56,8 @@
     }
     state.dataset = DH.quality.buildDataset(state.loaded, state.config, DH.eventDictionary);
     state.output = DH.kpis.computeAll(state.dataset, state.config, DH.eventDictionary);
+    // Joint reading of the KPIs and the events (findings, answer to each objective, next steps).
+    state.output.findings = DH.findings.compute(state.dataset, state.config, state.output);
   }
 
   // region Versions

@@ -547,6 +547,88 @@
     return { kind: 'compare', nav: t('compare.title'), kicker: t('pres.kicker.results'), title: t('compare.title'), body: [lead, fitBox('', slot)] };
   }
 
+  // region Joint reading
+  /**
+   * Findings that cross several KPIs and events (js/engine/findings.js): the answer to each
+   * objective, the sources each finding combines, one slide per finding and the maps of the
+   * zones where problems pile up.
+   */
+  function verdictsSlide(state, f) {
+    return {
+      kind: 'verdicts',
+      nav: t('fd.verdicts.title'),
+      kicker: t('pres.kicker.findings'),
+      title: t('fd.verdicts.title'),
+      body: [h('p', { class: 'slide-lead' }, t('fd.verdicts.lead', { met: num(f.criteria.met, 0), partial: num(f.criteria.partial, 0) })), fitBox('', DH.ui.findings.verdictTable(f))],
+    };
+  }
+
+  function matrixSlide(state, f) {
+    return {
+      kind: 'source-matrix',
+      nav: t('fd.matrix.title'),
+      kicker: t('pres.kicker.findings'),
+      title: t('fd.matrix.title'),
+      body: [h('p', { class: 'slide-lead' }, t('fd.matrix.lead')), fitBox('', DH.ui.findings.matrixTable(f)), h('p', { class: 'slide-note' }, t('fd.matrix.note'))],
+    };
+  }
+
+  function findingSide(c) {
+    return h(
+      'div',
+      { class: 'finding-side' },
+      h('p', { class: 'finding-lead' }, c.lead),
+      c.stats.length ? h('div', { class: 'finding-stats' }, c.stats.map((s) => h('div', { class: 'finding-stat' }, h('strong', null, s.value), h('span', null, s.label)))) : null,
+      h('p', { class: 'reading-box reading-finding' }, h('strong', null, t('fd.reading') + '. '), c.reading)
+    );
+  }
+
+  function findingSlides(state, f) {
+    const list = [];
+    f.list.forEach((item, i) => {
+      let c;
+      try {
+        c = DH.ui.findings.card(state, item.id);
+      } catch (e) {
+        c = null;
+      }
+      if (!c) return;
+      const kicker = t('pres.kicker.finding', { n: i + 1, objective: item.objective });
+      if (c.table) {
+        list.push({
+          kind: 'finding-table',
+          nav: c.title,
+          kicker,
+          title: c.title,
+          source: c.source,
+          body: [h('p', { class: 'slide-lead' }, c.lead), fitBox('', c.table), h('p', { class: 'reading-box reading-finding' }, h('strong', null, t('fd.reading') + '. '), c.reading)],
+        });
+        for (const lv of DH.ui.findings.zoneLevels(f)) {
+          const block = DH.ui.findings.zoneMap(f, lv);
+          const strong = block.querySelector('figcaption strong');
+          const title = strong ? strong.textContent : '';
+          if (strong) strong.remove();
+          list.push({ kind: 'map', nav: title, kicker, title, source: c.source, body: fitBox('slide-zone-map', block) });
+        }
+        return;
+      }
+      const fig = c.block();
+      list.push({ kind: 'finding', nav: c.title, kicker, title: c.title, source: c.source, body: h('div', { class: 'slide-cols' }, fitBox('', findingSide(c)), fitBox('slide-fig', fig)) });
+    });
+    return list;
+  }
+
+  function nextStepsSlide(state, f) {
+    return {
+      kind: 'steps',
+      nav: t('fd.steps.title'),
+      kicker: t('pres.kicker.closing'),
+      title: t('fd.steps.title'),
+      body: [h('p', { class: 'slide-lead' }, t('fd.steps.lead')), fitBox('', DH.ui.findings.stepsTable(f))],
+    };
+  }
+  // endregion
+
   function conclusions(state) {
     const out = state.output;
     const minPlayers = state.config.sample.min_players;
@@ -570,6 +652,31 @@
     if (missing.length) steps.push(t('pres.next.reference', { list: missing.map((id) => pick(DH.kpiMeta.kpis[id].name)).join(', ') }));
     if (state.dataset.report.sessionsIncluded < minPlayers) steps.push(t('pres.next.sample', { n: minPlayers }));
     steps.push(t('pres.next.compare'));
+    const f = DH.ui.findings.of(state);
+    if (f) {
+      const F = DH.ui.findings;
+      return {
+        kind: 'conclusions',
+        nav: t('pres.conclusions.title'),
+        kicker: t('pres.kicker.closing'),
+        title: t('pres.conclusions.title'),
+        body: fitBox(
+          '',
+          h(
+            'div',
+            { class: 'conclusions' },
+            h(
+              'div',
+              { class: 'objective-cards' },
+              f.verdicts.map((v) =>
+                h('div', { class: 'conclusion conclusion-' + F.STATUS_CLASS[v.status] }, h('h3', null, F.objectiveName(v.objective)), F.statusChip(v.status), h('p', null, F.conclusionText(v)))
+              )
+            ),
+            h('p', { class: 'reading-box reading-finding' }, h('strong', null, t('fd.concl.overallTitle') + '. '), F.overallText(f))
+          )
+        ),
+      };
+    }
     return {
       kind: 'conclusions',
       nav: t('pres.conclusions.title'),
@@ -597,6 +704,8 @@
     items.push(t('pres.limits.sampling'));
     items.push(t('pres.limits.cells'));
     items.push(t('pres.limits.build', { build: state.dataset.targetBuild || '–' }));
+    const f = DH.ui.findings.of(state);
+    if (f) items.push(...DH.ui.findings.limitations(f, state));
     return {
       kind: 'limits',
       nav: t('pres.limits.title'),
@@ -624,7 +733,9 @@
 
   function buildSlides(state) {
     const out = state.output;
+    const f = DH.ui.findings.of(state);
     const list = [cover(state), objectives(state), pipeline(state), sample(state), participantsSlide(state), results(state)];
+    if (f) list.push(verdictsSlide(state, f), matrixSlide(state, f), ...findingSlides(state, f));
     for (const pillar of Object.keys(DH.kpiMeta.pillars)) {
       if (pillar === 'combat') list.push(...rosterSlides(state));
       for (const id of out.order.filter((k) => pillarOf(k) === pillar)) {
@@ -639,7 +750,9 @@
     list.push(...alarmSlides(state));
     const cmp = comparisonSlide(state);
     if (cmp) list.push(cmp);
-    list.push(conclusions(state), limitations(state), references());
+    list.push(conclusions(state));
+    if (f && f.steps.length) list.push(nextStepsSlide(state, f));
+    list.push(limitations(state), references());
     return list;
   }
 

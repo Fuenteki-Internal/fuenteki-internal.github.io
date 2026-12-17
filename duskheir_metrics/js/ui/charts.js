@@ -870,6 +870,11 @@
     );
   }
 
+  // A kind may fix its series (1-based) so the same kind keeps its color across maps.
+  function kindColor(kind, i) {
+    return seriesColor(kind && kind.series ? kind.series : i + 1);
+  }
+
   function markerLegend(kinds) {
     return h(
       'ul',
@@ -943,6 +948,7 @@
         svg.appendChild(rect);
       }
       for (const p of markers) {
+        if (p.label) continue;
         const shape = MARKER_SHAPES[p.kind] || 'square';
         const filled = finite(p.value);
         const mark = s('path', { d: markerPath(shape, sx(p.x), sz(p.z), filled ? 7 : 5.5), class: 'svg-marker' + (filled ? ' svg-marker-value' : ''), style: filled ? 'fill:' + (opts.markerSteps ? stepColor(opts.markerSteps, p.value / 100) : (map ? mapColor : seqColor)(p.value / 100)) : null });
@@ -952,9 +958,17 @@
       }
       for (const p of points) {
         const idx = (opts.kinds || []).findIndex((kk) => kk.key === p.kind);
-        const dot = s('circle', { cx: sx(p.x), cy: sz(p.z), r: 4, class: 'svg-dot', style: 'fill:' + seriesColor(Math.max(0, idx) + 1) });
-        bindTip(dot, [{ value: (opts.kinds[idx] || { label: p.kind }).label, label: 'x ' + DH.i18n.number(p.x, 1) + ' · z ' + DH.i18n.number(p.z, 1), color: seriesColor(Math.max(0, idx) + 1) }]);
+        const color = kindColor(opts.kinds[idx], Math.max(0, idx));
+        const dot = s('circle', { cx: sx(p.x), cy: sz(p.z), r: 4, class: 'svg-dot', style: 'fill:' + color });
+        bindTip(dot, [{ value: (opts.kinds[idx] || { label: p.kind }).label, label: 'x ' + DH.i18n.number(p.x, 1) + ' · z ' + DH.i18n.number(p.z, 1), color }]);
         svg.appendChild(dot);
+      }
+      // Numbered badges (zones of a table, for instance), drawn over the points.
+      for (const p of markers) {
+        if (!p.label) continue;
+        const badge = s('g', { class: 'svg-badge' }, s('circle', { cx: sx(p.x), cy: sz(p.z), r: 10 }), s('text', { x: sx(p.x), y: sz(p.z) + 4, 'text-anchor': 'middle' }, p.label));
+        bindTip(badge, p.tip || [{ value: p.label, label: p.id || '' }]);
+        svg.appendChild(badge);
       }
       for (const p of levelMarks) {
         const mark = levelMark(p.kind, sx(p.x), sz(p.z));
@@ -963,7 +977,7 @@
       }
       return svg;
     };
-    const kinds = opts.kinds && points.length ? legend(opts.kinds.map((kk, i) => ({ label: kk.label, color: seriesColor(i + 1), shape: 'dot' }))) : null;
+    const kinds = opts.kinds && points.length ? legend(opts.kinds.map((kk, i) => ({ label: kk.label, color: kindColor(kk, i), shape: 'dot' }))) : null;
     const usedKinds = (opts.markerKinds || []).filter((kk) => markers.some((p) => p.kind === kk.key)).concat(levelMarks.map((p) => ({ key: p.kind, label: levelMarkLabel(p.kind) })));
     return h(
       'div',

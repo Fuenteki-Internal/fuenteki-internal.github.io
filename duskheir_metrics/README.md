@@ -85,7 +85,7 @@ Criterios de representación:
 
 ## Presentación
 
-La Presentación ordena los resultados del análisis activo como una exposición oral: portada, objetivos de diseño e indicadores, recorrido del dato desde el juego hasta los indicadores (con las cifras de lectura y validación), muestra analizada, participantes y equipos (hasta seis características, con prioridad para la tarjeta gráfica y la memoria cuando el build las registra), resultados por objetivo, una diapositiva por indicador, los enemigos del juego y la composición de los encuentros (antes de los indicadores de combate), los mapas de secretos, permanencia y caídas, las fotos de las secciones de plataformeo, las alarmas poblacionales agrupadas por regla, la comparación entre versiones, las conclusiones, las limitaciones y las referencias.
+La Presentación ordena los resultados del análisis activo como una exposición oral: portada, objetivos de diseño e indicadores, recorrido del dato desde el juego hasta los indicadores (con las cifras de lectura y validación), muestra analizada, participantes y equipos (hasta seis características, con prioridad para la tarjeta gráfica y la memoria cuando el build las registra), resultados por objetivo, una diapositiva por indicador, los enemigos del juego y la composición de los encuentros (antes de los indicadores de combate), los mapas de secretos, permanencia y caídas, las fotos de las secciones de plataformeo, la respuesta a los objetivos, la tabla de datos cruzados y una diapositiva por hallazgo de la lectura conjunta (con los mapas de las zonas críticas), las alarmas poblacionales agrupadas por regla, la comparación entre versiones, las conclusiones por objetivo, los pasos a seguir, las limitaciones y las referencias.
 
 - **Diapositiva de indicador.** Muestra qué mide el indicador, su valor, su estado, la posición respecto del rango esperado, la cantidad de jugadores, una lectura en una oración para lectores de otras áreas (dentro del rango, por encima o por debajo, con la interpretación de diseño del GDD), las alarmas activas y los eventos y propiedades de los que sale el número. El gráfico es la primera vista del indicador en el Laboratorio; los gráficos de barras con más de catorce filas se dividen en dos columnas.
 - **Formatos.** *Diapositivas* muestra una diapositiva por vez, diseñada en 1280 × 720 y escalada al espacio disponible o a la pantalla completa. *Documento* muestra todas las diapositivas en una página continua. En pantallas angostas las diapositivas se reacomodan al ancho del dispositivo.
@@ -104,9 +104,10 @@ El Informe redacta, a partir del análisis activo, un documento con la estructur
 | 1. Introducción | El juego, los cuatro objetivos de diseño del GDD y la organización del informe |
 | 2. Método | Instrumentación (diccionario de eventos y contexto común), procesamiento y validación (Tabla 1), indicadores y criterios de evaluación (Tabla 2), muestra (Figura 1), participantes y equipos (criterio del esquema de control, valores más frecuentes y Tabla 3) |
 | 3. Resultados | Tabla resumen y, por objetivo, cada indicador: qué mide, cómo se calcula, valor, estado, alarmas activas con su caso más marcado y la visualización principal del Laboratorio como figura numerada |
+| 4. Hallazgos del análisis conjunto | Método de la lectura conjunta, respuesta a cada objetivo con sus criterios, indicadores y eventos que combina cada hallazgo, y una subsección por hallazgo con su lectura y su figura; las zonas críticas, con su tabla y sus mapas |
 | Comparación | Las dos versiones elegidas en Administración, con la tabla de diferencias e intervalos; se omite si no hay dos versiones distintas |
 | Discusión | Por objetivo, la lectura del GDD de cada desvío y las reglas de alarma que se cumplen; casos de decisión verificados |
-| Limitaciones y conclusiones | Generadas a partir de la muestra, la validación y los estados; próximos pasos |
+| Limitaciones y conclusiones | Generadas a partir de la muestra, la validación, los estados y la lectura conjunta; conclusión por objetivo y pasos a seguir con su prioridad, evidencia e indicador de control |
 | Referencias y anexos | Referencias citadas; diccionario de eventos (Anexo A), configuración del análisis (Anexo B) y detalle de todas las alarmas activas (Anexo C) |
 
 - **Títulos.** Los títulos de sección son más grandes y tienen un color propio en cada tema (amarillo y violeta claro en el tema noche; violeta y azul en el tema día), para ubicar las secciones con rapidez.
@@ -135,6 +136,27 @@ Los mapas del Laboratorio se dibujan sobre una captura cenital de cada nivel, ge
 | Descubrimiento | Proporción de jugadores que encontró cada secreto (E01), en la matriz y en el mapa; cada nivel abarca 10 % | `#0F304A`, `#184269`, `#055B74`, `#077381`, `#0A8C8C`, `#00A78C`, `#0CBCB8`, `#06D8BD`, `#98E7A7`, `#CBF9D3` |
 
 La captura debe repetirse después de modificar la geometría de un nivel o la ubicación de sus objetos de métricas.
+
+## Lectura conjunta
+
+La lectura conjunta (`js/engine/findings.js`) cruza los indicadores entre sí y con los eventos individuales, el catálogo de encuentros y los mapas de nivel, para responder los cuatro objetivos de diseño con hallazgos que ningún indicador muestra por separado. La Presentación y el Informe la usan; se recalcula con cada cambio de datos o de configuración.
+
+- **Unidad.** A diferencia de los indicadores, que cuentan cada sesión como un jugador, la lectura conjunta agrupa las sesiones válidas de un mismo equipo (el alias de Talo) y las recorre en orden de juego, para seguir a cada jugador a lo largo de la demo aunque haya jugado en varias sesiones.
+- **Intentos.** Cada intento de encuentro se clasifica por la categoría más alta de sus enemigos (común, élite o jefe, según `level_maps.json`) y registra si terminó en muerte, si el jugador activó Dusk y cuántas mejoras había comprado antes.
+- **Zonas.** Las muertes, los golpes de trampa, las secciones de plataformeo sin completar y los abandonos ocurridos menos de 60 s después de una muerte se asignan al punto de referencia más cercano (la posición mediana de inicio de cada encuentro o el inicio de cada sección) dentro de 30 m; los puntos de referencia a menos de 25 m se unen en una zona, y los eventos sin referencia cercana se agrupan en celdas de 20 m. Las zonas se ordenan por la cantidad de jugadores distintos afectados (tres como mínimo).
+- **Nivel de mayor dificultad.** Por nivel se calculan las muertes en combate, las caídas y golpes de trampa y las secciones sin completar por jugador que lo inició, y la proporción que no inicia el nivel siguiente.
+- **Hallazgos.** Ocho, en este orden: dificultad del combate por categoría de encuentro, nivel de mayor dificultad, zonas críticas, aprendizaje ante la élite, Dusk y la élite, acciones y Perfect Dodge, avance y abandono, y exploración y economía. Cada uno declara el objetivo que responde y los indicadores y eventos que combina.
+- **Respuesta a los objetivos.** Cada objetivo se evalúa con criterios explícitos; se cumple con al menos el 75 % de los criterios evaluables y se cumple en parte con al menos el 40 %.
+
+| Objetivo | Criterios |
+|---|---|
+| O1. Combate | C01 de los encuentros comunes dentro del rango; muertes en el primer intento contra la élite hasta el máximo de C01; reintento ganado contra la élite al menos el 50 % de las veces; al menos el 50 % de quienes llegan al jefe lo vence; el Perfect Dodge del último cuarto de ventanas supera al del primero; puertas de habilidad abiertas con la habilidad correcta al menos el 90 % de las veces |
+| O2. Exploración | E01 no queda por debajo del rango; los secretos aportan al menos el 20 % del Éter ganado; ningún nivel supera su tiempo de referencia (P06); E02 no queda por debajo del rango |
+| O3. Plataformeo | PL01 dentro del rango; PL02 no queda por encima del rango; ningún nivel reúne el 50 % o más de las caídas y trampas |
+| O4. Progresión | Al menos el 50 % termina la demo; ningún paso entre niveles pierde más del 20 % de los jugadores; P01 dentro del rango; P04 no queda por encima del rango |
+
+- **Pasos a seguir.** Se generan a partir de los hallazgos, en un orden fijo: primero los que actúan sobre la élite, que concentra las muertes previas a los abandonos (los dos primeros, prioridad alta); luego Dusk, la curva de los encuentros comunes y el Perfect Dodge (prioridad media), y por último las trampas, las caídas, el Éter y la muestra (prioridad baja). Cada paso indica la evidencia y el indicador que debería cambiar en el próximo playtest.
+- **Límites.** Los cruces describen asociaciones, no causas. Con menos de 30 jugadores, la lectura conjunta tiene carácter exploratorio.
 
 ## Criterios de cálculo
 
@@ -171,10 +193,10 @@ La mediana de cada nivel se compara con su rango. El valor del indicador es el p
 |---|---|
 | `index.html`, `css/dashboard.css` | Página y estilos (temas noche y día con la paleta de Fuenteki) |
 | `js/data/` | Lectura de ZIP, CSV y XLSX, y normalización de los eventos de Talo |
-| `js/engine/` | Validación de datos (`quality.js`), participantes y equipos (`participants.js`), estadísticos (`stats.js`), estados (`status.js`), indicadores (`kpis.js`) y comparación entre versiones (`compare.js`) |
+| `js/engine/` | Validación de datos (`quality.js`), participantes y equipos (`participants.js`), estadísticos (`stats.js`), estados (`status.js`), indicadores (`kpis.js`), comparación entre versiones (`compare.js`) y lectura conjunta (`findings.js`) |
 | `js/config/` | Diccionario de eventos embebido, configuración por defecto, textos de cada indicador en español e inglés y dirección de la base de datos del equipo (`shared_base.js`) |
 | `js/store/` | Versiones del conjunto de datos (IndexedDB), configuración guardada (localStorage) y copia compartida con el equipo (`shared.js`) |
-| `js/ui/` | Interfaz: estructura general (`app.js`), Tablero (`dashboard.js`), Audiencia (`audience.js`), Administración (`admin.js`), Laboratorio (`lab.js`), Presentación (`presentation.js`), Informe (`report.js`), componentes de gráficos sin bibliotecas externas (`charts.js`) y exportación a PNG y CSV (`export.js`) |
+| `js/ui/` | Interfaz: estructura general (`app.js`), Tablero (`dashboard.js`), Audiencia (`audience.js`), Administración (`admin.js`), Laboratorio (`lab.js`), Presentación (`presentation.js`), Informe (`report.js`), textos y gráficos de la lectura conjunta (`findings.js`), componentes de gráficos sin bibliotecas externas (`charts.js`) y exportación a PNG y CSV (`export.js`) |
 | `maps/` | Capturas cenitales de los niveles (`level_XX.webp`) y sus límites y marcadores (`level_maps.json`), generados en Godot |
 | `.gdignore` | Evita que el editor de Godot importe los archivos del tablero |
 | `sync_dictionary.py` | Copia `event_dictionary.json` a `js/config/event_dictionary.js` |
@@ -184,7 +206,7 @@ La mediana de cada nivel se compara con su rango. El valor del indicador es el p
 
 - Después de cualquier cambio en esta carpeta, ejecutar `powershell -ExecutionPolicy Bypass -File tools/metrics/publish_dashboard.ps1` para actualizar `duskheir_metrics/` en el sitio del equipo. La ruta del sitio se toma de la variable `FUENTEKI_SITE` o del parámetro `-Site`.
 - Después de modificar `tools/metrics/event_dictionary.json`, ejecutar `python tools/metrics/dashboard/sync_dictionary.py`. La prueba del motor falla mientras ambas copias difieran.
-- La prueba del motor se ejecuta con Node 18 o posterior, sin dependencias: `node tools/metrics/dashboard/tests/engine.test.js <exportación> [<exportación> ...]`. Verifica la sincronización del diccionario y de los mapas de nivel, los estadísticos (incluido el ejemplo publicado por Newcombe, 1998) y que cada regla y parámetro tenga su texto, e imprime el informe de validación y el valor y estado de cada indicador. Con varias exportaciones las combina como el tablero; con exactamente dos imprime además la comparación de la segunda respecto de la primera.
+- La prueba del motor se ejecuta con Node 18 o posterior, sin dependencias: `node tools/metrics/dashboard/tests/engine.test.js <exportación> [<exportación> ...]`. Verifica la sincronización del diccionario y de los mapas de nivel, los estadísticos (incluido el ejemplo publicado por Newcombe, 1998) que cada regla y parámetro tenga su texto y que cada criterio y paso de la lectura conjunta tenga sus textos en ambos idiomas, e imprime el informe de validación, el valor y estado de cada indicador y la respuesta a los objetivos, las zonas y los pasos de la lectura conjunta. Con varias exportaciones las combina como el tablero; con exactamente dos imprime además la comparación de la segunda respecto de la primera.
 
 ## Referencias
 
