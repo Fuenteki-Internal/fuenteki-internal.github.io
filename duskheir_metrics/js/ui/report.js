@@ -481,7 +481,7 @@
   function rosterIntro(ctx) {
     if (!DH.ui.roster.available()) return null;
     const c = DH.ui.roster.catalog();
-    const elite = c.encounters.filter((e) => e.tier === 'elite').map((e) => e.id);
+    const elite = c.encounters.filter((e) => e.tier === 'elite').map((e) => DH.ui.roster.encounterName(e.id, true));
     return [
       para(t('rep.roster.p1', { figure: ctx.figure + 1, table: ctx.table + 1, n: num(c.encounters.length, 0), enemies: num(c.types.length, 0), elite: num(elite.length, 0), list: listText(elite) })),
       figure(ctx, DH.ui.roster.rosterBlock(), [], t('rep.roster.source')),

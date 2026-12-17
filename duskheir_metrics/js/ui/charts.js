@@ -977,6 +977,9 @@
       }
       return svg;
     };
+    const zoom = DH.lightbox.mark(responsive(draw, 'viz-map'), () => cellMap(Object.assign({}, opts, { legends: true })));
+    // Small multiples share one legend (mapLegend) and draw only the map.
+    if (opts.legends === false) return h('div', { class: 'viz' }, zoom);
     const kinds = opts.kinds && points.length ? legend(opts.kinds.map((kk, i) => ({ label: kk.label, color: kindColor(kk, i), shape: 'dot' }))) : null;
     const usedKinds = (opts.markerKinds || []).filter((kk) => markers.some((p) => p.kind === kk.key)).concat(levelMarks.map((p) => ({ key: p.kind, label: levelMarkLabel(p.kind) })));
     return h(
@@ -984,9 +987,29 @@
       { class: 'viz' },
       kinds,
       usedKinds.length ? markerLegend(usedKinds) : null,
-      DH.lightbox.mark(responsive(draw, 'viz-map'), () => cellMap(opts)),
+      zoom,
       cells.length ? stepLegend(HEAT_STEPS, 0, max, opts.legendLabel, format) : null,
       markers.some((p) => finite(p.value)) ? (opts.markerSteps ? stepLegend(opts.markerSteps, 0, 100, opts.markerLegendLabel, markerFormat) : seqLegend(0, 100, opts.markerLegendLabel, markerFormat, map ? MAP_LOW_T : 0)) : null
+    );
+  }
+
+  /**
+   * One legend for a set of level maps drawn with legends: false: point kinds, metric objects,
+   * spawn and end of the level, and the colour scales. The heat scale is relative to each
+   * level, so its ends read "less" and "more" instead of seconds.
+   * opts: { kinds: [{ key, label, series }], markerKinds: [{ key, label }], levelMarks, heatLabel,
+   *         markerSteps, markerLegendLabel, markerFormat }
+   */
+  function mapLegend(opts) {
+    const marks = (opts.markerKinds || []).concat(opts.levelMarks === false ? [] : LEVEL_MARKS.map((k) => ({ key: k, label: DH.i18n.t('lab.marker.' + k) })));
+    const ends = (v) => DH.i18n.t(v ? 'viz.more' : 'viz.less');
+    return h(
+      'div',
+      { class: 'viz-legend-shared' },
+      opts.kinds && opts.kinds.length ? legend(opts.kinds.map((kk, i) => ({ label: kk.label, color: kindColor(kk, i), shape: 'dot' }))) : null,
+      marks.length ? markerLegend(marks) : null,
+      opts.heatLabel ? stepLegend(HEAT_STEPS, 0, 1, opts.heatLabel, ends) : null,
+      opts.markerSteps ? stepLegend(opts.markerSteps, 0, 100, opts.markerLegendLabel, opts.markerFormat) : null
     );
   }
   // endregion
@@ -1037,5 +1060,5 @@
   }
   // endregion
 
-  DH.viz = { barList, segmented, matrix, histogram, lineChart, strip, ecdf, donut, views, DONUT_MAX, cellMap, mapToggle, bullet, stat, block, legend, niceTicks, statusColor, seriesColor, bindTip, steps: { heat: HEAT_STEPS, discovery: DISCOVERY_STEPS } };
+  DH.viz = { barList, segmented, matrix, histogram, lineChart, strip, ecdf, donut, views, DONUT_MAX, cellMap, mapLegend, mapToggle, bullet, stat, block, legend, niceTicks, statusColor, seriesColor, bindTip, steps: { heat: HEAT_STEPS, discovery: DISCOVERY_STEPS } };
 })(typeof window !== 'undefined' ? window : globalThis);

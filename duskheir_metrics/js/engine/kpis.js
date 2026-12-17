@@ -268,13 +268,57 @@
     });
   }
 
+  /** Numbered copies of one trap (ActiveSpikeTrap2, ActiveSpikeTrap3...) count as one source. */
+  function dodgeSource(id) {
+    return /^ActiveSpikeTrap\d*$/.test(id || '') ? 'ActiveSpikeTrap' : id || 'unknown';
+  }
+
+  /**
+   * Windows of one player that close within MOMENT_S of the first one form one attack moment:
+   * several threats can be open at once and Rem can perfect-dodge only one of them. A moment is
+   * perfect when any of its windows was. MOMENT_S is the default length of a perfect-dodge
+   * window in the game (BaseSkillData.perfect_dodge_active_duration).
+   */
+  const MOMENT_S = 0.35;
+  function dodgeMoments(windows) {
+    let n = 0;
+    let perfect = 0;
+    let shared = 0;
+    for (const list of U.groupBy(windows, (e) => e.props.session_id).values()) {
+      const sorted = list.slice().sort((p, q) => p.props.session_time_s - q.props.session_time_s || p.order - q.order);
+      let start = null;
+      let size = 0;
+      let hit = false;
+      const close = () => {
+        if (start === null) return;
+        n++;
+        if (hit) perfect++;
+        if (size > 1) shared += size;
+      };
+      for (const e of sorted) {
+        const time = e.props.session_time_s;
+        if (start !== null && time - start <= MOMENT_S) {
+          size++;
+          hit = hit || !!e.props.perfect_dodge;
+        } else {
+          close();
+          start = time;
+          size = 1;
+          hit = !!e.props.perfect_dodge;
+        }
+      }
+      close();
+    }
+    return { n, perfect, rate: S.pct(perfect, n), sharedShare: S.pct(shared, windows.length), seconds: MOMENT_S };
+  }
+
   function c04(x, cfg) {
     const a = cfg.alarms;
     const windows = x.get('dodge_window_resolved');
     const perfect = windows.filter((e) => e.props.perfect_dodge).length;
     const rows = [];
     const alarms = [];
-    for (const [enemy, list] of sortedEntries(U.groupBy(windows, (e) => e.props.enemy_id || 'unknown'))) {
+    for (const [enemy, list] of sortedEntries(U.groupBy(windows, (e) => dodgeSource(e.props.enemy_id)))) {
       const k = list.filter((e) => e.props.perfect_dodge).length;
       const rate = S.pct(k, list.length);
       rows.push({ key: enemy, value: rate, n: list.length, perfect: k, interval: S.wilson(k, list.length) });
@@ -292,6 +336,8 @@
       players: byPlayer.size,
       rows,
       alarms,
+      extra: { moments: dodgeMoments(windows) },
+      notes: ['c04_moments'],
     });
   }
 
@@ -401,7 +447,7 @@
         const who = new Set((bySecret.get(id) || []).map((e) => e.props.session_id));
         return { secret: id, players: who.size, share: S.pct(who.size, finishers.size) };
       });
-      rows.push({ key: level, value: S.pct(levelFound, levelTotal), n: levelTotal, players: firstEnds.length, noneShare: none.value, secrets });
+      rows.push({ key: level, value: S.pct(levelFound, levelTotal), n: levelTotal, secretsInLevel: S.median(firstEnds.map((e) => e.props.secrets_total)), players: firstEnds.length, noneShare: none.value, secrets });
       alarms.push(alarm('none_found', level, none.value, '>=', a.none_share, none.n));
       for (const s of secrets) {
         alarms.push(alarm('never_found', level + '|' + s.secret, s.share, '<=', 0, finishers.size, { level, secret: s.secret }));
@@ -669,6 +715,7 @@
     const lateLevel = x.config.references.economy_check_level;
     const perLevel = new Map(x.levels.map((l) => [l, []]));
     const series = {};
+    const levelEnds = {};
     const neverAfforded = [];
     for (const s of x.dataset.included) {
       let balance = 0;
@@ -700,6 +747,7 @@
         levelState.set(level, st);
       }
       for (const [level, st] of levelState) if (perLevel.has(level)) perLevel.get(level).push(Object.assign({ id: s.id }, st));
+      levelEnds[s.id] = [...levelState].filter(([level]) => perLevel.has(level)).map(([level, st]) => ({ level, end: st.end, purchased: st.purchased }));
       if (reachedLate && cost) neverAfforded.push(maxBefore < cost);
       series[s.id] = points;
     }
@@ -714,7 +762,8 @@
       const starved = S.share(list, (p) => p.cost && p.max < p.cost);
       hoardK += hoard.k;
       hoardN += hoard.n;
-      rows.push({ key: level, value: hoard.value, players: list.length, starvedShare: starved.value, medianEnd: S.median(list.map((p) => p.end)), cost: S.median(list.map((p) => p.cost)) });
+      const ends = list.map((p) => p.end);
+      rows.push({ key: level, value: hoard.value, players: list.length, starvedShare: starved.value, medianEnd: S.median(ends), p25End: S.quantile(ends, 0.25), p75End: S.quantile(ends, 0.75), cost: S.median(list.map((p) => p.cost)) });
       alarms.push(alarm('hoarding', level, hoard.value, '>=', a.hoard_share, hoard.n));
     }
     const never = S.share(neverAfforded, (v) => v);
@@ -728,7 +777,7 @@
       players: x.dataset.included.length,
       rows,
       alarms,
-      extra: { series },
+      extra: { series, levelEnds },
       notes: ['p04_value'],
     });
   }

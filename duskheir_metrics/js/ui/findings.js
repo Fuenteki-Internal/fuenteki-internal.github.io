@@ -52,7 +52,7 @@
   }
 
   function zoneLabel(z) {
-    return z.names.length ? z.names.slice(0, 3).join(' / ') : t('fd.zones.unnamed', { x: num(z.x, 0), z: num(z.z, 0) });
+    return z.names.length ? DH.ui.roster.idsToNames(z.names.slice(0, 3).join(' / ')) : t('fd.zones.unnamed', { x: num(z.x, 0), z: num(z.z, 0) });
   }
 
   /** "24 deaths against the elite, 23 trap hits..." for one zone. */
@@ -277,7 +277,7 @@
       return {
         title: t('fd.eliteLearning.title'),
         lead: t('fd.eliteLearning.lead', { lost1: pct0(E.first.healthLost), death1: pct0(E.first.deathRate), lost2: pct0(E.later.healthLost), death2: pct0(E.later.deathRate) }),
-        reading: t('fd.eliteLearning.reading', { common: pct0(T.common.retryWin), boss: pct0(T.boss.retryWin), elite: pct0(T.elite.retryWin), hardest: E.hardest ? E.hardest.enc : '–', rate: E.hardest ? pct0(E.hardest.rate) : '–' }),
+        reading: t('fd.eliteLearning.reading', { common: pct0(T.common.retryWin), boss: pct0(T.boss.retryWin), elite: pct0(T.elite.retryWin), hardest: E.hardest ? DH.ui.roster.encounterName(E.hardest.enc, true) : '–', rate: E.hardest ? pct0(E.hardest.rate) : '–' }),
         stats: [stat(pct0(T.common.retryWin), t('fd.stat.retryCommon')), stat(pct0(T.elite.retryWin), t('fd.stat.retryElite')), stat(pct0(T.boss.retryWin), t('fd.stat.retryBoss'))],
         block: () =>
           V.block(
@@ -305,7 +305,7 @@
       const overlap = D.intervalWith && D.intervalWithout && !(D.intervalWith.high < D.intervalWithout.low || D.intervalWithout.high < D.intervalWith.low);
       const firstPre = D.preUnlockEncounters.length ? f.elite.byEncounter.find((e) => D.preUnlockEncounters.includes(e.enc)) : null;
       const reading = [t(overlap ? 'fd.dusk.readingOverlap' : 'fd.dusk.readingApart', { iWith: interval(D.intervalWith), iWithout: interval(D.intervalWithout) })];
-      if (D.preUnlockEncounters.length) reading.push(t('fd.dusk.pre', { list: D.preUnlockEncounters.join(', '), level: level(firstPre ? firstPre.level : ''), rate: pct0(D.preUnlockDeathRate) }));
+      if (D.preUnlockEncounters.length) reading.push(t('fd.dusk.pre', { list: D.preUnlockEncounters.map((id) => DH.ui.roster.encounterName(id)).join(', '), level: level(firstPre ? firstPre.level : ''), rate: pct0(D.preUnlockDeathRate) }));
       reading.push(t('fd.dusk.close', { c06: r.C06 ? num(r.C06.value, 1) : '–' }));
       const items = [
         { label: t('fd.dusk.with'), sub: 'n = ' + num(D.withDusk, 0), value: D.deathWith, interval: D.intervalWith },
@@ -350,7 +350,7 @@
         .sort((a, b) => b[1] - a[1])
         .map(([k, n]) => count('fd.cause.' + k, n));
       const reading = [t('fd.funnel.reading', { nf: num(F.notFinished, 0), quit: num(F.quitAfterDeath, 0), window: num(f.quitWindow, 0), causes: listText(causes) })];
-      if (w && f.elite.firstMet && f.elite.firstMet.level === w.from) reading.push(t('fd.funnel.firstElite', { enc: f.elite.firstMet.enc, level: level(w.from) }));
+      if (w && f.elite.firstMet && f.elite.firstMet.level === w.from) reading.push(t('fd.funnel.firstElite', { enc: DH.ui.roster.encounterName(f.elite.firstMet.enc), level: level(w.from) }));
       if (w && f.bottleneck.worst && f.bottleneck.worst.level === w.to) reading.push(t('fd.funnel.toWorst', { to: level(w.to) }));
       if (F.steps.some((s) => s.loss < 0)) reading.push(t('fd.funnel.skip'));
       const items = F.steps.map((s) => ({ label: level(s.level), value: s.players, sub: s.loss > 0 ? '−' + pct0(s.loss) : null })).concat([{ label: t('fd.funnel.end'), value: F.finished, sub: pct0(F.finishShare) }]);
@@ -437,6 +437,7 @@
       if (k === 'level' || k === 'unlock') out[k] = v ? level(v) : '–';
       else if (['rate', 'max', 'min', 'hardestRate', 'share', 'with', 'without', 'value', 'first', 'last'].includes(k)) out[k] = k === 'first' || k === 'last' ? pct(v) : pct0(v);
       else if (typeof v === 'number') out[k] = num(v, 0);
+      else if (typeof v === 'string') out[k] = DH.ui.roster.idsToNames(v, k === 'hardest');
       else out[k] = v;
     }
     return out;

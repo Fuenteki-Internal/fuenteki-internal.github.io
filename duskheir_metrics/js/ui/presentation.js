@@ -11,16 +11,17 @@
 (function (root) {
   'use strict';
   const DH = root.DH;
-  const { h, statusChip, formatValue } = DH.dom;
+  const { h, formatValue } = DH.dom;
   const V = DH.viz;
 
   const W = 1280;
   const H = 720;
   const FLUID_BELOW = 760;
   const PREFS_KEY = 'dh.presentation';
-  const ALARMS_PER_SLIDE = 12;
   // KPIs whose maps get a slide of their own, and the position of the map view in the Lab.
   const MAP_VIEWS = { E01: 2, E02: 1, PL01: 3, PL02: 1 };
+  // Section photos shown on their slide: the ones with the most failed attempts.
+  const SECTION_PHOTOS = 6;
   const COMPARATOR = { '>': '>', '>=': '≥', '<': '<', '<=': '≤' };
   // A bar chart with more rows than this is shown in two columns on its slide.
   const SPLIT_ROWS = 14;
@@ -77,23 +78,13 @@
     return key
       ? String(key)
           .split('|')
-          .map((k) => (/^level_\d+$/.test(k) ? DH.ui.lab.levelName(k) : k))
+          .map((k) => (/^level_\d+$/.test(k) ? DH.ui.lab.levelName(k) : DH.ui.roster.idsToNames(k, true)))
           .join(' · ')
       : t('lab.allPlayers');
   }
 
-  function versionList(records) {
-    return records.map((r) => DH.ui.admin.versionName(r)).join(', ');
-  }
-
   function longDate(ms) {
     return new Intl.DateTimeFormat(DH.i18n.lang === 'es' ? 'es-AR' : 'en-GB', { dateStyle: 'long' }).format(new Date(ms));
-  }
-
-  function chunk(list, size) {
-    const out = [];
-    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
-    return out;
   }
 
   /**
@@ -153,7 +144,6 @@
           'dl',
           { class: 'cover-facts' },
           fact(t('pres.cover.team'), 'Fuenteki'),
-          fact(t('pres.cover.data'), versionList(state.records)),
           fact(t('pres.cover.sample'), t('pres.cover.sampleValue', { n: num(rep.sessionsIncluded, 0), build: state.dataset.targetBuild || '–' })),
           fact(t('pres.cover.date'), longDate(Date.now()))
         ),
@@ -191,19 +181,14 @@
     const rep = state.dataset.report;
     const out = state.output;
     const alarms = out.order.reduce((acc, id) => acc + out.results[id].alarms.filter((a) => a.triggered).length, 0);
-    const exclusions = rep.exclusions.length ? t('pres.flow.excluded', { list: rep.exclusions.map((x) => t('pres.reason.' + x.reason) + ' (' + num(x.count, 0) + ')').join(', ') }) : t('pres.flow.noExclusions');
     const steps = [
-      ['game', num(Object.keys(DH.eventDictionary.events).length, 0), t('pres.flow.game.figure'), null],
-      ['export', num(rep.rowsRead, 0), t('pres.flow.export.figure'), t('pres.flow.export.note', { files: num(rep.filesMerged, 0), duplicates: num(rep.duplicateEvents, 0) })],
-      ['validation', num(rep.sessionsIncluded, 0) + ' / ' + num(rep.sessionsTotal, 0), t('pres.flow.validation.figure'), exclusions],
-      ['kpis', num(out.order.length, 0), t('pres.flow.kpis.figure'), t('pres.flow.kpis.note', { alarms: num(alarms, 0) })],
+      ['game', num(Object.keys(DH.eventDictionary.events).length, 0), t('pres.flow.game.figure')],
+      ['export', num(rep.rowsRead, 0), t('pres.flow.export.figure')],
+      ['validation', num(rep.sessionsIncluded, 0) + ' / ' + num(rep.sessionsTotal, 0), t('pres.flow.validation.figure')],
+      ['kpis', num(out.order.length, 0), t('pres.flow.kpis.figure')],
+      ['alarms', num(alarms, 0), t('pres.flow.alarms.figure')],
     ];
-    const checks = [
-      [t('quality.unknownNames'), rep.unknownNames.length ? num(rep.unknownNames.reduce((a, u) => a + u.count, 0), 0) : '0'],
-      [t('quality.propErrors'), num(rep.propErrors, 0)],
-      [t('quality.withoutSession'), num(rep.eventsWithoutSession, 0)],
-      [t('quality.sampling'), num(rep.sampling.offIntervals, 0) + ' / ' + num(rep.sampling.intervals, 0)],
-    ];
+    const checks = [[t('quality.sampling'), num(rep.sampling.offIntervals, 0) + ' / ' + num(rep.sampling.intervals, 0)]];
     return {
       kind: 'pipeline',
       nav: t('pres.flow.title'),
@@ -213,15 +198,13 @@
         h(
           'ol',
           { class: 'flow' },
-          steps.map(([key, figure, label, note], i) =>
+          steps.map(([key, figure, label], i) =>
             h(
               'li',
               { class: 'flow-step' },
               h('span', { class: 'flow-index', 'aria-hidden': 'true' }, String(i + 1)),
               h('h3', null, t('pres.flow.' + key)),
-              h('p', null, t('pres.flow.' + key + '.text', { min: state.config.filters.min_active_s })),
-              h('div', { class: 'flow-figure' }, h('strong', null, figure), h('span', null, label)),
-              note ? h('p', { class: 'flow-note' }, note) : null
+              h('div', { class: 'flow-figure' }, h('strong', null, figure), h('span', null, label))
             )
           )
         ),
@@ -278,17 +261,18 @@
     const summary = DH.participants.summarize(state.dataset.included);
     const n = summary.n;
     const m = summary.minutes;
-    // Six charts at most; graphics card and memory take the place of window mode and OS
-    // when the build records them.
-    const keys = ['controlScheme', 'experienceGroup', 'aspect', 'resolution', 'gpu', 'ram', 'windowMode', 'os', 'cpu', 'refreshHz'];
+    // Six charts at most, each bar with its count only. Control scheme and memory use the
+    // short names of the slide.
+    const keys = ['controlScheme', 'ram', 'resolution', 'windowMode', 'refreshHz', 'os', 'cpuCores'];
+    const label = (key, value) => {
+      const short = 'pres.part.' + key + '.' + value;
+      return (key === 'controlScheme' || key === 'ram') && t(short) !== short ? t(short) : DH.dom.segmentLabel(key, value);
+    };
     const blocks = keys
       .map((key) => summary.dims.find((d) => d.key === key))
       .filter((d) => d && d.available)
       .slice(0, 6)
-      .map((d) => {
-        const sub = (v) => (d.key === 'controlScheme' && m.timed ? t('pres.sample.schemeMinutes', { min: num(m[v.value] || 0, 0) }) : pct(v.share));
-        return V.block(t('part.dim.' + d.key), null, V.barList({ items: d.values.slice(0, 5).map((v) => ({ label: DH.dom.segmentLabel(d.key, v.value), sub: sub(v), value: v.count })), format: (v) => num(v, 0), domain: [0, Math.max(1, n)], integer: true }));
-      });
+      .map((d) => V.block(t('part.dim.' + d.key), null, V.barList({ items: d.values.slice(0, 5).map((v) => ({ label: label(d.key, v.value), value: v.count })), format: (v) => num(v, 0), domain: [0, Math.max(1, n)], integer: true })));
     const hardware = summary.dims.some((d) => d.group === 'hardware' && d.available);
     return {
       kind: 'participants',
@@ -348,8 +332,36 @@
             .concat(withAlarms ? [h('span', { class: 'chip chip-alarms' }, t('dash.withAlarms') + ': ' + num(withAlarms, 0))] : [])
         ),
         fitBox('', h('div', { class: 'result-cols' }, h('div', null, pillars.slice(0, half).map(group)), h('div', null, pillars.slice(half).map(group)))),
+        out.order.some((id) => out.results[id].status === 'alarm') ? fineNote() : null,
       ],
     };
+  }
+
+  /** A row of flames with a calm remark: many values are out of range, and that is what iteration is for. */
+  function fineNote() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 120 40');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'fine-flames');
+    const flame = 'M10 40 C2 30 6 22 10 14 C11 22 16 22 14 10 C22 20 22 32 16 40 Z';
+    [[0, 1, 'f1'], [26, 1.25, 'f2'], [56, 0.9, 'f3'], [84, 1.15, 'f1']].forEach(([x, k, cls]) => {
+      // The placement goes on an outer group: the flicker animation replaces the transform of its own group.
+      const place = document.createElementNS(ns, 'g');
+      place.setAttribute('transform', 'translate(' + x + ' ' + 40 * (1 - k) + ') scale(' + k + ')');
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'fine-flame ' + cls);
+      place.appendChild(g);
+      const outer = document.createElementNS(ns, 'path');
+      outer.setAttribute('d', flame);
+      outer.setAttribute('class', 'flame-outer');
+      const inner = document.createElementNS(ns, 'path');
+      inner.setAttribute('d', 'M12 40 C8 34 10 30 12 25 C13 30 16 30 15 24 C19 30 18 36 16 40 Z');
+      inner.setAttribute('class', 'flame-inner');
+      g.append(outer, inner);
+      svg.appendChild(place);
+    });
+    return h('div', { class: 'fine-note' }, svg, h('p', null, h('strong', null, t('pres.fine.title')), ' ', t('pres.fine.text')));
   }
 
   function reading(r, meta) {
@@ -368,7 +380,6 @@
     const r = state.output.results[id];
     const meta = DH.kpiMeta.kpis[id];
     const minPlayers = state.config.sample.min_players;
-    const active = r.alarms.filter((a) => a.triggered);
     let views;
     try {
       views = DH.ui.lab.kpiViews(state, id);
@@ -390,26 +401,8 @@
       V.bullet(r, (v) => formatValue(v, r.unit)),
       h('p', { class: 'kpi-meta' }, t('col.expected') + ': ' + DH.dom.rangeText(r) + ' · ' + t('col.players') + ': ' + num(r.players, 0) + (r.reliable ? '' : ' *')),
       h('p', { class: 'reading-box reading-' + (r.valueStatus || r.status) }, h('strong', null, lead), ' ', text),
-      active.length
-        ? h(
-            'div',
-            { class: 'alarm-mini' },
-            h('h3', null, t(active.length === 1 ? 'lab.alarmsCount.one' : 'lab.alarmsCount', { n: active.length })),
-            h(
-              'ul',
-              null,
-              active.slice(0, 3).map((a) =>
-                h(
-                  'li',
-                  null,
-                  h('span', null, pick(meta.rules[a.rule]) + (a.key ? ' · ' + scopeText(a.key) : '')),
-                  h('strong', null, pct(a.value) + ' ' + COMPARATOR[a.comparator] + ' ' + pct(a.threshold) + ' · n = ' + a.n)
-                )
-              )
-            ),
-            active.length > 3 ? h('p', { class: 'muted' }, t('pres.kpi.moreAlarms', { n: active.length - 3 })) : null
-          )
-        : null,
+      meta.formula ? h('p', { class: 'kpi-formula' }, h('strong', null, t('pres.kpi.formula') + ': '), pick(meta.formula)) : null,
+      id === 'C04' && r.extra && r.extra.moments ? h('p', { class: 'kpi-formula' }, t('pres.c04.moments', { rate: pct(r.extra.moments.rate), shared: pct(r.extra.moments.sharedShare) })) : null,
       r.reliable ? null : h('p', { class: 'slide-note' }, '* ' + t('provisional', { n: minPlayers }))
     );
     return {
@@ -425,7 +418,7 @@
   function mapSlide(state, id) {
     let block;
     try {
-      block = DH.ui.lab.kpiViews(state, id)[MAP_VIEWS[id]];
+      block = id === 'PL01' ? DH.ui.lab.sectionPhotosBlock(state, SECTION_PHOTOS) : DH.ui.lab.kpiViews(state, id)[MAP_VIEWS[id]];
     } catch (e) {
       return null;
     }
@@ -433,7 +426,9 @@
     const meta = DH.kpiMeta.kpis[id];
     const strong = block.querySelector('figcaption strong');
     const title = strong ? strong.textContent : pick(meta.name);
-    if (strong) strong.remove();
+    const caption = block.querySelector('figcaption');
+    if (caption && id !== 'PL01') caption.remove();
+    else if (strong) strong.remove();
     return {
       kind: 'map',
       nav: title,
@@ -449,8 +444,8 @@
     if (!DH.ui.roster.available()) return [];
     const kicker = pick(DH.kpiMeta.pillars.combat);
     const block = DH.ui.roster.rosterBlock();
-    const strong = block.querySelector('figcaption strong');
-    if (strong) strong.remove();
+    const caption = block.querySelector('figcaption');
+    if (caption) caption.remove();
     return [
       { kind: 'roster', nav: t('roster.title'), kicker, title: t('roster.title'), source: [], body: fitBox('slide-roster', block) },
       {
@@ -481,70 +476,39 @@
     return groups;
   }
 
-  function alarmSlides(state) {
-    const groups = alarmGroups(state.output);
-    const lead = h('p', { class: 'slide-lead' }, t('pres.alarms.lead'));
-    const base = { kind: 'alarms', kicker: t('pres.kicker.results') };
-    if (!groups.length) return [Object.assign({}, base, { nav: t('pres.alarms.title'), title: t('pres.alarms.title'), body: [lead, h('p', { class: 'muted' }, t('alarms.none'))] })];
-    const pages = chunk(groups, ALARMS_PER_SLIDE);
-    return pages.map((page, i) => {
-      const title = t('pres.alarms.title') + (pages.length > 1 ? ' (' + (i + 1) + '/' + pages.length + ')' : '');
-      const rows = page.map(({ id, rule, list, worst }) =>
-        h(
-          'tr',
-          null,
-          h('td', null, kpiTitle(id)),
-          h('td', null, pick(DH.kpiMeta.kpis[id].rules[rule])),
-          h('td', { class: 'num strong' }, num(list.length, 0)),
-          h('td', null, scopeText(worst.key)),
-          h('td', { class: 'num' }, pct(worst.value) + ' ' + COMPARATOR[worst.comparator] + ' ' + pct(worst.threshold)),
-          h('td', { class: 'num' }, num(worst.n, 0) + (worst.provisional ? ' *' : ''))
-        )
-      );
-      return Object.assign({}, base, {
-        nav: title,
-        title,
-        body: [
-          i ? null : lead,
-          fitBox('', DH.dom.table([t('col.kpi'), t('pres.alarms.rule'), t('pres.alarms.cases'), t('pres.alarms.worst'), t('pres.alarms.value'), 'n'], rows, { class: 'alarm-table' })),
-          h('p', { class: 'slide-note' }, t('pres.alarms.note')),
-        ],
-      });
-    });
+  /** How far an alarm goes past its threshold, relative to the threshold. */
+  function excess(a) {
+    const span = Math.max(Math.abs(a.threshold), 1);
+    return (a.comparator.startsWith('>') ? a.value - a.threshold : a.threshold - a.value) / span;
   }
 
-  function comparisonSlide(state) {
-    const { base, other } = state.compare;
-    if (!base || !other || base === other) return null;
-    const slot = h('div', { class: 'compare-slot' }, h('p', { class: 'muted' }, t('compare.loading')));
-    const lead = h('p', { class: 'slide-lead' }, t('compare.body'));
-    Promise.all([DH.app.comparison(base, other), DH.store.list()]).then(([cmp, versions]) => {
-      if (!cmp) {
-        slot.replaceChildren(h('p', { class: 'muted' }, t('compare.needTwo')));
-        return;
-      }
-      const byId = new Map(versions.map((v) => [v.id, v]));
-      lead.textContent = t('pres.compare.lead', { base: DH.ui.admin.versionName(byId.get(base)), other: DH.ui.admin.versionName(byId.get(other)), a: num(cmp.base.dataset.report.sessionsIncluded, 0), b: num(cmp.other.dataset.report.sessionsIncluded, 0) });
-      const A = DH.ui.admin;
-      const rows = cmp.rows.map((row) =>
-        h(
-          'tr',
-          { class: row.statusChanged ? 'row-changed' : '' },
-          h('td', null, kpiTitle(row.id)),
-          h('td', { class: 'num' }, formatValue(row.a.value, row.unit), ' ', statusMark(row.a)),
-          h('td', { class: 'num' }, formatValue(row.b.value, row.unit), ' ', statusMark(row.b)),
-          h('td', { class: 'num strong' }, A.diffText(row)),
-          h('td', null, h('span', { class: 'trend trend-' + row.trend }, A.TREND_ICON[row.trend] || '', t('trend.' + row.trend))),
-          h('td', null, A.intervalText(row))
-        )
+  /**
+   * Active alarms in one table, one row per KPI: how many cases meet any of its rules and the
+   * case that goes furthest past its threshold. The rules and every case are in the Lab.
+   */
+  function alarmSlides(state) {
+    const out = state.output;
+    const lead = h('p', { class: 'slide-lead' }, t('pres.alarms.lead'));
+    const base = { kind: 'alarms', kicker: t('pres.kicker.results'), nav: t('pres.alarms.title'), title: t('pres.alarms.title') };
+    const ids = out.order.filter((id) => out.results[id].alarms.some((a) => a.triggered));
+    if (!ids.length) return [Object.assign({}, base, { body: [lead, h('p', { class: 'muted' }, t('alarms.none'))] })];
+    const rows = ids.map((id) => {
+      const list = out.results[id].alarms.filter((a) => a.triggered);
+      const worst = list.reduce((best, a) => (excess(a) > excess(best) ? a : best));
+      return h(
+        'tr',
+        null,
+        h('td', null, kpiTitle(id)),
+        h('td', { class: 'num strong' }, num(list.length, 0)),
+        h('td', null, pick(DH.kpiMeta.kpis[id].rules[worst.rule]) + (worst.key ? ' · ' + scopeText(worst.key) : '')),
+        h('td', { class: 'num' }, pct(worst.value) + ' ' + COMPARATOR[worst.comparator] + ' ' + pct(worst.threshold) + (worst.provisional ? ' *' : ''))
       );
-      slot.replaceChildren(
-        DH.dom.table([t('col.kpi'), t('compare.base'), t('compare.other'), t('compare.diff'), t('compare.trend'), t('compare.interval')], rows, { class: 'compare-table' }),
-        h('p', { class: 'footnote' }, t('compare.footnote', { n: state.config.sample.min_players }) + ' ' + t('pres.compare.method'))
-      );
-      if (current && current.els[ui.index] && current.els[ui.index].contains(slot)) fitSoon(current.els[ui.index]);
     });
-    return { kind: 'compare', nav: t('compare.title'), kicker: t('pres.kicker.results'), title: t('compare.title'), body: [lead, fitBox('', slot)] };
+    return [
+      Object.assign({}, base, {
+        body: [lead, fitBox('', DH.dom.table([t('col.kpi'), t('pres.alarms.cases'), t('pres.alarms.worst'), t('pres.alarms.value')], rows, { class: 'alarm-table alarm-table-short' })), h('p', { class: 'slide-note' }, t('pres.alarms.note'))],
+      }),
+    ];
   }
 
   // region Joint reading
@@ -618,20 +582,10 @@
     return list;
   }
 
-  function nextStepsSlide(state, f) {
-    return {
-      kind: 'steps',
-      nav: t('fd.steps.title'),
-      kicker: t('pres.kicker.closing'),
-      title: t('fd.steps.title'),
-      body: [h('p', { class: 'slide-lead' }, t('fd.steps.lead')), fitBox('', DH.ui.findings.stepsTable(f))],
-    };
-  }
   // endregion
 
   function conclusions(state) {
     const out = state.output;
-    const minPlayers = state.config.sample.min_players;
     const by = (statuses) => out.order.filter((id) => statuses.includes(out.results[id].status));
     const column = (key, ids, status) =>
       h(
@@ -640,18 +594,6 @@
         h('h3', null, t('pres.conclusions.' + key), ' ', h('span', { class: 'muted' }, '(' + ids.length + ')')),
         ids.length ? h('ul', null, ids.map((id) => h('li', null, kpiTitle(id)))) : h('p', { class: 'muted' }, t('pres.conclusions.empty'))
       );
-    const steps = [];
-    const cases = DH.kpiMeta.decisionCases;
-    for (const d of out.decisions.filter((x) => x.triggered)) steps.push(pick(cases.find((c) => c.id === d.id).text));
-    for (const pillar of Object.keys(DH.kpiMeta.pillars)) {
-      const ids = out.order.filter((id) => pillarOf(id) === pillar);
-      const alarm = ids.filter((id) => out.results[id].status === 'alarm');
-      if (alarm.length) steps.push(t('pres.next.pillar', { pillar: pick(DH.kpiMeta.pillars[pillar]), n: alarm.length, total: ids.length, list: alarm.join(', ') }));
-    }
-    const missing = by(['missing_reference']);
-    if (missing.length) steps.push(t('pres.next.reference', { list: missing.map((id) => pick(DH.kpiMeta.kpis[id].name)).join(', ') }));
-    if (state.dataset.report.sessionsIncluded < minPlayers) steps.push(t('pres.next.sample', { n: minPlayers }));
-    steps.push(t('pres.next.compare'));
     const f = DH.ui.findings.of(state);
     if (f) {
       const F = DH.ui.findings;
@@ -687,8 +629,7 @@
         h(
           'div',
           { class: 'conclusions' },
-          h('div', { class: 'conclusion-cols' }, column('ok', by(['ok']), 'ok'), column('notice', by(['notice']), 'notice'), column('alarm', by(['alarm']), 'alarm')),
-          h('div', { class: 'next-steps' }, h('h3', null, t('pres.next.title')), h('ul', null, steps.map((s) => h('li', null, s))))
+          h('div', { class: 'conclusion-cols' }, column('ok', by(['ok']), 'ok'), column('notice', by(['notice']), 'notice'), column('alarm', by(['alarm']), 'alarm'))
         )
       ),
     };
@@ -700,7 +641,6 @@
     const items = [];
     if (rep.sessionsIncluded < minPlayers) items.push(t('pres.limits.sample', { n: num(rep.sessionsIncluded, 0), min: minPlayers }));
     items.push(t('pres.limits.validation', { excluded: num(rep.sessionsTotal - rep.sessionsIncluded, 0), total: num(rep.sessionsTotal, 0), share: pct(rep.excludedShare), min: state.config.filters.min_active_s }));
-    items.push(t('pres.limits.attempts'));
     items.push(t('pres.limits.sampling'));
     items.push(t('pres.limits.cells'));
     items.push(t('pres.limits.build', { build: state.dataset.targetBuild || '–' }));
@@ -712,22 +652,6 @@
       kicker: t('pres.kicker.closing'),
       title: t('pres.limits.title'),
       body: fitBox('', h('ul', { class: 'slide-list' }, items.map((x) => h('li', null, x)))),
-    };
-  }
-
-  function references() {
-    return {
-      kind: 'refs',
-      nav: t('pres.refs.title'),
-      kicker: t('pres.kicker.closing'),
-      title: t('pres.refs.title'),
-      body: h(
-        'ul',
-        { class: 'ref-list' },
-        h('li', null, 'Efron, B., & Tibshirani, R. J. (1993). ', h('em', null, 'An introduction to the bootstrap'), '. Chapman & Hall.'),
-        h('li', null, 'Newcombe, R. G. (1998). Interval estimation for the difference between independent proportions: comparison of eleven methods. ', h('em', null, 'Statistics in Medicine, 17'), '(8), 873–890.'),
-        h('li', null, t('pres.refs.talo'))
-      ),
     };
   }
 
@@ -748,17 +672,18 @@
       }
     }
     list.push(...alarmSlides(state));
-    const cmp = comparisonSlide(state);
-    if (cmp) list.push(cmp);
-    list.push(conclusions(state));
-    if (f && f.steps.length) list.push(nextStepsSlide(state, f));
-    list.push(limitations(state), references());
+    list.push(conclusions(state), limitations(state), statement('questions'), statement('thanks'));
     return list;
+  }
+
+  /** A closing slide with one large phrase: questions, thanks. */
+  function statement(key) {
+    return { kind: 'statement', nav: t('pres.' + key), body: h('p', { class: 'statement-text' }, t('pres.' + key)) };
   }
 
   function frame(spec, i, n) {
     const head =
-      spec.kind === 'cover' ? null : h('header', { class: 'slide-head' }, spec.kicker ? h('p', { class: 'slide-kicker' }, spec.kicker) : null, h('h2', { class: 'slide-title' }, spec.title));
+      spec.kind === 'cover' || spec.kind === 'statement' ? null : h('header', { class: 'slide-head' }, spec.kicker ? h('p', { class: 'slide-kicker' }, spec.kicker) : null, h('h2', { class: 'slide-title' }, spec.title));
     const source = spec.source && spec.source.length ? [t('pres.source') + ': ', spec.source.map((e, k) => [k ? ' · ' : '', h('code', null, e)])] : t('pres.footer');
     return h(
       'section',

@@ -33,6 +33,48 @@
     return c.types.length > 0 && c.encounters.length > 0;
   }
 
+  let encounterIndex = null;
+
+  /**
+   * Encounter by its number inside its level, in the order of the level catalog: E1, E2...
+   * With the level, "Nivel 1 · E3". Ids outside the catalog are shown as they are.
+   */
+  function indexEncounters() {
+    if (encounterIndex) return encounterIndex;
+    encounterIndex = new Map();
+    let rank = 0;
+    for (const [level, list] of DH.util.groupBy(catalog().encounters, (e) => e.level)) list.forEach((e, i) => encounterIndex.set(e.id, { level, n: i + 1, rank: rank++ }));
+    return encounterIndex;
+  }
+
+  /** Rows keyed by encounter id in game order (level, then number); unknown ids last. */
+  function inGameOrder(rows) {
+    const index = indexEncounters();
+    const rank = (x) => (index.has(x.key) ? index.get(x.key).rank : Infinity);
+    return rows.slice().sort((a, b) => rank(a) - rank(b));
+  }
+
+  function encounterName(id, withLevel) {
+    const e = indexEncounters().get(id);
+    if (!e) return id;
+    const short = 'E' + e.n;
+    return withLevel ? t('roster.encounterOfLevel', { level: String(e.level).replace('level_', '').replace(/^0/, ''), n: e.n }) : short;
+  }
+
+  /**
+   * Text with encounter and section ids replaced by their names: L3Q5 becomes E5 (with the
+   * level when withLevel) and level_03_PC_03 becomes PC 03. An enemy type or a spike trap on
+   * its own becomes its name in the game.
+   */
+  function idsToNames(text, withLevel) {
+    const whole = String(text);
+    if (/^ActiveSpikeTrap\d*$/.test(whole)) return t('lab.c04.spikeTraps');
+    if (catalog().enemies[whole]) return enemyName(whole);
+    return whole
+      .replace(/\bL\d[QE]\d+\b/g, (id) => encounterName(id, withLevel))
+      .replace(/\blevel_\d+_(\w+)/g, (m, rest) => rest.replace(/_/g, ' '));
+  }
+
   function enemyName(type) {
     const key = 'roster.enemy.' + type;
     const text = t(key);
@@ -130,8 +172,7 @@
     return h(
       'span',
       { class: 'roster-enc' },
-      h('strong', null, encounter.id),
-      h('small', null, t(encounter.closed ? 'roster.closed' : 'roster.open')),
+      h('strong', { title: encounter.id }, encounterName(encounter.id)),
       encounter.tier !== 'common' ? tierChip(encounter.tier) : null
     );
   }
@@ -174,7 +215,7 @@
       headers: [t('lab.encounter'), t('col.level'), t('roster.col.kind'), t('roster.col.tier'), t('roster.col.composition'), t('roster.col.total'), t('roster.col.firstDeath'), t('lab.deaths'), t('col.players')],
       rows: c.encounters.map((e) => {
         const o = out.get(e.id);
-        return [e.id, DH.ui.lab.levelName(e.level), t(e.closed ? 'roster.closed' : 'roster.open'), t('lab.tier.' + e.tier), compositionText(c, e), total(e), o ? pct(o.value) : '–', o ? o.deaths : '–', o ? o.players : '–'];
+        return [encounterName(e.id), DH.ui.lab.levelName(e.level), t(e.closed ? 'roster.closed' : 'roster.open'), t('lab.tier.' + e.tier), compositionText(c, e), total(e), o ? pct(o.value) : '–', o ? o.deaths : '–', o ? o.players : '–'];
       }),
     };
   }
@@ -218,5 +259,5 @@
   // endregion
 
   DH.ui = DH.ui || {};
-  DH.ui.roster = { available, catalog, enemyName, rosterBlock, compositionBlock, compositionColumns, compositionHeaders, compositionRows };
+  DH.ui.roster = { available, catalog, enemyName, encounterName, idsToNames, inGameOrder, rosterBlock, compositionBlock, compositionColumns, compositionHeaders, compositionRows };
 })(typeof window !== 'undefined' ? window : globalThis);
