@@ -125,6 +125,8 @@
   }
 
   /** Wraps content that is scaled down when it does not fit in its slide (see fitSlide). */
+  const GROW_MAX = 1.35;
+
   function fitBox(cls, content) {
     return h('div', { class: 'fit ' + (cls || '') }, h('div', { class: 'fit-inner' }, content));
   }
@@ -159,22 +161,34 @@
       kicker: t('pres.kicker.frame'),
       title: t('pres.objectives.title'),
       body: [
-        h('p', { class: 'slide-lead' }, t('pres.objectives.lead')),
-        h(
-          'div',
-          { class: 'pillar-grid' },
-          pillars.map((p) =>
-            h(
-              'div',
-              { class: 'pillar' },
-              h('h3', null, pick(DH.kpiMeta.pillars[p])),
-              h('p', { class: 'pillar-objective' }, pick(DH.kpiMeta.pillars[p].objective)),
-              h('ul', { class: 'pillar-kpis' }, state.output.order.filter((id) => pillarOf(id) === p).map((id) => h('li', null, kpiTitle(id))))
+        h('div', { class: 'objectives-head' }, h('p', { class: 'slide-lead objectives-lead' }, t('pres.objectives.lead')), gameplayClip()),
+        fitBox(
+          'objectives-pillars',
+          h(
+            'div',
+            { class: 'pillar-grid' },
+            pillars.map((p) =>
+              h(
+                'div',
+                { class: 'pillar pillar-' + p },
+                h('h3', null, pick(DH.kpiMeta.pillars[p])),
+                h('p', { class: 'pillar-objective' }, pick(DH.kpiMeta.pillars[p].objective)),
+                h('ul', { class: 'pillar-kpis' }, state.output.order.filter((id) => pillarOf(id) === p).map((id) => h('li', null, kpiTitle(id))))
+              )
             )
           )
         ),
       ],
     };
+  }
+
+  /** A short muted loop of combat, next to the goal of the analysis. The poster is what prints. */
+  function gameplayClip() {
+    const video = h('video', { class: 'objectives-clip', src: 'img/combat_duskheir.mp4', poster: 'img/combat_duskheir.jpg', autoplay: '', loop: '', muted: '', playsinline: '', preload: 'auto', 'aria-label': t('pres.objectives.clip') });
+    // The muted attribute set from script does not mute the element: autoplay needs the property.
+    video.muted = true;
+    video.play().catch(() => {});
+    return video;
   }
 
   function pipeline(state) {
@@ -288,6 +302,20 @@
     };
   }
 
+  /** The board of the Dashboard section: every KPI with its value, range and alarms. */
+  function boardSlide(state) {
+    const board = DH.ui.dashboard.board(state);
+    // On a slide the tiles are not links to the Lab.
+    for (const a of board.querySelectorAll('a[href]')) a.removeAttribute('href');
+    return {
+      kind: 'board',
+      nav: t('pres.board.title'),
+      kicker: t('pres.kicker.results'),
+      title: t('pres.board.title'),
+      body: fitBox('slide-board', board),
+    };
+  }
+
   function results(state) {
     const out = state.output;
     const minPlayers = state.config.sample.min_players;
@@ -331,37 +359,19 @@
             .map((s) => h('span', { class: 'chip chip-' + s }, t('range.' + s) + ': ' + num(counts.get(s), 0)))
             .concat(withAlarms ? [h('span', { class: 'chip chip-alarms' }, t('dash.withAlarms') + ': ' + num(withAlarms, 0))] : [])
         ),
-        fitBox('', h('div', { class: 'result-cols' }, h('div', null, pillars.slice(0, half).map(group)), h('div', null, pillars.slice(half).map(group)))),
-        out.order.some((id) => out.results[id].status === 'alarm') ? fineNote() : null,
+        h(
+          'div',
+          { class: 'results-layout' },
+          fitBox('', h('div', { class: 'result-cols' }, h('div', null, pillars.slice(0, half).map(group)), h('div', null, pillars.slice(half).map(group)))),
+          out.order.some((id) => out.results[id].status === 'alarm') ? alarmsNote() : null
+        ),
       ],
     };
   }
 
-  /** A row of flames with a calm remark: many values are out of range, and that is what iteration is for. */
-  function fineNote() {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 120 40');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', 'fine-flames');
-    const flame = 'M10 40 C2 30 6 22 10 14 C11 22 16 22 14 10 C22 20 22 32 16 40 Z';
-    [[0, 1, 'f1'], [26, 1.25, 'f2'], [56, 0.9, 'f3'], [84, 1.15, 'f1']].forEach(([x, k, cls]) => {
-      // The placement goes on an outer group: the flicker animation replaces the transform of its own group.
-      const place = document.createElementNS(ns, 'g');
-      place.setAttribute('transform', 'translate(' + x + ' ' + 40 * (1 - k) + ') scale(' + k + ')');
-      const g = document.createElementNS(ns, 'g');
-      g.setAttribute('class', 'fine-flame ' + cls);
-      place.appendChild(g);
-      const outer = document.createElementNS(ns, 'path');
-      outer.setAttribute('d', flame);
-      outer.setAttribute('class', 'flame-outer');
-      const inner = document.createElementNS(ns, 'path');
-      inner.setAttribute('d', 'M12 40 C8 34 10 30 12 25 C13 30 16 30 15 24 C19 30 18 36 16 40 Z');
-      inner.setAttribute('class', 'flame-inner');
-      g.append(outer, inner);
-      svg.appendChild(place);
-    });
-    return h('div', { class: 'fine-note' }, svg, h('p', null, h('strong', null, t('pres.fine.title')), ' ', t('pres.fine.text')));
+  /** Many alarms at once: a picture and one line, as a light pause before the details. */
+  function alarmsNote() {
+    return h('div', { class: 'alarms-note' }, h('img', { src: 'img/alarms_everywhere.jpg', alt: t('pres.alarmsNote.alt') }), h('p', null, t('pres.alarmsNote.text')));
   }
 
   function reading(r, meta) {
@@ -533,18 +543,13 @@
       nav: t('fd.matrix.title'),
       kicker: t('pres.kicker.findings'),
       title: t('fd.matrix.title'),
-      body: [h('p', { class: 'slide-lead' }, t('fd.matrix.lead')), fitBox('', DH.ui.findings.matrixTable(f)), h('p', { class: 'slide-note' }, t('fd.matrix.note'))],
+      body: [h('p', { class: 'slide-lead' }, t('fd.matrix.lead')), fitBox('', DH.ui.findings.matrixTable(f))],
     };
   }
 
-  function findingSide(c) {
-    return h(
-      'div',
-      { class: 'finding-side' },
-      h('p', { class: 'finding-lead' }, c.lead),
-      c.stats.length ? h('div', { class: 'finding-stats' }, c.stats.map((s) => h('div', { class: 'finding-stat' }, h('strong', null, s.value), h('span', null, s.label)))) : null,
-      h('p', { class: 'reading-box reading-finding' }, h('strong', null, t('fd.reading') + '. '), c.reading)
-    );
+  /** The key figures of a finding. The reading is told by the speaker; the report keeps it in writing. */
+  function findingStats(c) {
+    return h('div', { class: 'finding-stats finding-stats-slide' }, c.stats.map((s) => h('div', { class: 'finding-stat' }, h('strong', null, s.value), h('span', null, s.label))));
   }
 
   function findingSlides(state, f) {
@@ -565,7 +570,7 @@
           kicker,
           title: c.title,
           source: c.source,
-          body: [h('p', { class: 'slide-lead' }, c.lead), fitBox('', c.table), h('p', { class: 'reading-box reading-finding' }, h('strong', null, t('fd.reading') + '. '), c.reading)],
+          body: fitBox('', c.table),
         });
         for (const lv of DH.ui.findings.zoneLevels(f)) {
           const block = DH.ui.findings.zoneMap(f, lv);
@@ -577,7 +582,8 @@
         return;
       }
       const fig = c.block();
-      list.push({ kind: 'finding', nav: c.title, kicker, title: c.title, source: c.source, body: h('div', { class: 'slide-cols' }, fitBox('', findingSide(c)), fitBox('slide-fig', fig)) });
+      const body = c.stats.length ? h('div', { class: 'slide-cols finding-cols' }, fitBox('', findingStats(c)), fitBox('slide-fig fit-grow', fig)) : fitBox('slide-fig fit-grow', fig);
+      list.push({ kind: 'finding', nav: c.title, kicker, title: c.title, source: c.source, body });
     });
     return list;
   }
@@ -658,7 +664,7 @@
   function buildSlides(state) {
     const out = state.output;
     const f = DH.ui.findings.of(state);
-    const list = [cover(state), objectives(state), pipeline(state), sample(state), participantsSlide(state), results(state)];
+    const list = [cover(state), objectives(state), pipeline(state), sample(state), participantsSlide(state), boardSlide(state), results(state)];
     if (f) list.push(verdictsSlide(state, f), matrixSlide(state, f), ...findingSlides(state, f));
     for (const pillar of Object.keys(DH.kpiMeta.pillars)) {
       if (pillar === 'combat') list.push(...rosterSlides(state));
@@ -696,7 +702,8 @@
   // endregion
 
   // region Layout and navigation
-  /** Scales down the parts of a slide that are taller than their place (fixed layout only). */
+  /** Scales down the parts of a slide that are taller than their place (fixed layout only).
+   *  A box marked fit-grow may also grow, up to GROW_MAX, so a short chart uses the room left by the text. */
   function fitSlide(slide, pass) {
     const fluid = !current || current.stage.classList.contains('fluid') || ui.mode !== 'slides';
     for (const box of slide.querySelectorAll('.fit')) {
@@ -711,14 +718,18 @@
       const need = inner.scrollHeight * k0;
       const avail = box.clientHeight;
       if (!avail) continue;
+      // A chart that cannot get narrower (an SVG with a minimum width) stops growing where it starts to overflow.
+      if (k0 > 1 && inner.scrollWidth > inner.clientWidth + 1) inner.dataset.kmax = String(Math.max(1, Math.floor(k0 * (inner.clientWidth / inner.scrollWidth) * 1000) / 1000));
+      const max = box.classList.contains('fit-grow') ? Math.min(GROW_MAX, parseFloat(inner.dataset.kmax || String(GROW_MAX))) : 1;
       let k = k0;
+      if (k0 > max) k = max;
       if (need > avail + 1) k = k0 * (avail / need);
-      else if (k0 < 1 && need < avail * 0.9) k = Math.min(1, k0 * (avail / need));
+      else if (k0 < max && need < avail * 0.9) k = Math.min(max, k0 * (avail / need) * 0.97);
       k = Math.max(0.5, Math.round(k * 1000) / 1000);
       if (k === k0 && pass) continue;
       inner.dataset.k = String(k);
-      inner.style.transform = k < 1 ? 'scale(' + k + ')' : '';
-      inner.style.width = k < 1 ? 100 / k + '%' : '';
+      inner.style.transform = k !== 1 ? 'scale(' + k + ')' : '';
+      inner.style.width = k !== 1 ? 100 / k + '%' : '';
     }
     if ((pass || 0) < 3) fitSoon(slide, (pass || 0) + 1);
   }

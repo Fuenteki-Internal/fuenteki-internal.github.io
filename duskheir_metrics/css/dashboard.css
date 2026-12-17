@@ -2113,6 +2113,70 @@ tr.row-changed td:first-child {
   font-size: 11px;
 }
 
+/* Pillar colours */
+.pillar-combat {
+  --pillar: #ff8a3d;
+}
+
+.pillar-exploration {
+  --pillar: #3ec7e0;
+}
+
+.pillar-platforming {
+  --pillar: #c77dff;
+}
+
+.pillar-progression {
+  --pillar: #fdd62e;
+}
+
+.objectives-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  align-items: center;
+}
+
+.objectives-lead {
+  font-size: 22px;
+  line-height: 1.45;
+}
+
+.objectives-clip {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #000000;
+  object-fit: cover;
+}
+
+.pillar[class*='pillar-'] {
+  border: 2px solid var(--pillar);
+  border-top-width: 8px;
+  background: color-mix(in srgb, var(--pillar) 14%, var(--surface-2));
+}
+
+.pillar[class*='pillar-'] h3 {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--pillar);
+  color: #14112b;
+  font-size: 24px;
+}
+
+.pillar[class*='pillar-'] .pillar-objective {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dash-group[class*='pillar-'] .dash-group-title {
+  color: var(--pillar);
+}
+
 /* Data flow */
 .flow {
   display: grid;
@@ -2352,66 +2416,61 @@ tr.row-changed td:first-child {
   color: var(--text);
 }
 
-/* Results: a row of flames with a calm remark. */
-.fine-note {
+/* Results: a picture and one line about the many alarms. */
+.results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 28px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.results-layout > .fit {
+  min-height: 0;
+}
+
+.alarms-note {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   gap: 14px;
-  margin-top: 10px;
-  padding: 8px 16px 8px 10px;
+}
+
+.alarms-note img {
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: 12px;
-  background: linear-gradient(90deg, rgba(255, 122, 26, 0.18), rgba(255, 122, 26, 0));
 }
 
-.fine-note p {
+.alarms-note p {
   margin: 0;
-  font-size: 15px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
 }
 
-.fine-flames {
-  flex: none;
-  width: 132px;
-  height: 44px;
-  overflow: visible;
+/* Dashboard slide: the board of the Dashboard section at slide size. */
+.slide-board .dash-board {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.fine-flame {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: flame-flicker 1.4s ease-in-out infinite alternate;
+.slide-board .dash-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-.fine-flame.f2 {
-  animation-duration: 1.1s;
-  animation-delay: -0.4s;
+.slide-board .dash-group {
+  grid-column: span var(--n);
+  grid-template-columns: subgrid;
 }
 
-.fine-flame.f3 {
-  animation-duration: 1.7s;
-  animation-delay: -0.8s;
-}
-
-.flame-outer {
-  fill: #ff7a1a;
-}
-
-.flame-inner {
-  fill: #fdd62e;
-}
-
-@keyframes flame-flicker {
-  from {
-    transform: scale(1, 1);
-  }
-  to {
-    transform: scale(0.92, 1.12);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fine-flame {
-    animation: none;
-  }
+.slide-board .dash-tile {
+  cursor: default;
 }
 
 /* Closing slides: one large phrase. */
@@ -2678,18 +2737,6 @@ tr.row-changed td:first-child {
   color: var(--series-1);
 }
 
-.finding-side {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-}
-
-.finding-lead {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.45;
-}
-
 .finding-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -2718,6 +2765,33 @@ tr.row-changed td:first-child {
 .reading-finding {
   border-left-color: var(--accent);
   font-size: 15px;
+}
+
+/* Finding slides: the key figures beside the chart, large enough to read from the room. */
+.finding-cols {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+}
+
+.finding-stats-slide {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  height: 100%;
+  gap: 14px;
+}
+
+.finding-stats-slide .finding-stat {
+  gap: 4px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--accent);
+}
+
+.finding-stats-slide .finding-stat strong {
+  font-size: 40px;
+}
+
+.finding-stats-slide .finding-stat span {
+  font-size: 15px;
+  line-height: 1.3;
 }
 
 .zones-table td:nth-child(2) {
@@ -3461,6 +3535,35 @@ html.lightbox-open {
 
   .statement-text {
     font-size: 72px;
+  }
+
+  .objectives-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .objectives-clip {
+    max-width: 420px;
+  }
+
+  .slide-board .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slide-board .dash-group {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  .results-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .alarms-note {
+    max-width: 360px;
+  }
+
+  .alarms-note p {
+    font-size: 24px;
   }
 }
 

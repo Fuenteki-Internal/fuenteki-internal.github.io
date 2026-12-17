@@ -84,7 +84,7 @@
       const ids = out.order.filter((id) => DH.kpiMeta.kpis[id].pillar === pillar);
       return h(
         'div',
-        { class: 'dash-group', style: '--n:' + ids.length },
+        { class: 'dash-group pillar-' + pillar, style: '--n:' + ids.length },
         h('h3', { class: 'dash-group-title' }, pick(DH.kpiMeta.pillars[pillar])),
         h('div', { class: 'dash-group-tiles' }, ids.map((id) => tile(state, id)))
       );
@@ -144,5 +144,5 @@
   }
 
   DH.ui = DH.ui || {};
-  DH.ui.dashboard = { render };
+  DH.ui.dashboard = { render, board };
 })(typeof window !== 'undefined' ? window : globalThis);
