@@ -198,6 +198,7 @@ function calcular(md,f={},cortes=cortesDoc(),sup={slams:1,dur:'real',base:'fragm
   k.global=div(sum(k.filas,'num'),sum(k.filas,'den'));
   const fw=[];for(const n of N)for(let w=1;w<=n.W;w++){const al=n.alc(w);if(!al)continue;const m=n.I.reduce((a,x)=>a+x.muertes.filter(z=>z.w===w).length,0);fw.push(fila(n,{oleada:w,num:m,den:al,valor:div(m,al)}))}
   k=arma('ADPW',fw,'muertes/jugador que llegó',2);k.global=div(sum(fw,'num'),sum(fw,'den'));
+  k.niveles=N.map(n=>{const z=n.I.flatMap(x=>x.muertes.map(m=>m.w)).filter(w=>w>0).sort((a,b)=>a-b);if(!z.length)return null;const o={};z.forEach(w=>o[w]=(o[w]||0)+1);const s=z.reduce((a,b)=>a+b,0);return fila(n,{num:z.length,W:n.W,_ol:o,_w:z,valor:s/z.length,pico:Math.max(...Object.values(o)),tono:'nd'})}).filter(Boolean);
   const porTipo=(fn)=>{const o=[];for(const n of N)for(const t of TIPOS){const r=fn(n,t);if(r)o.push(fila(n,{enemigo:t,...r}))}return o};
   k=arma('EHD',porTipo((n,t)=>{const g=acum(n,'golpes',t),T=acum(n,'golpes'),sp=acum(n,'spawn',t);return sp||g?{num:g,den:T,valor:pct(g,T),aparecieron:sp}:null}),'% de impactos',1);
   k.tot=TIPOS.map(t=>({t,n:sum(k.filas.filter(r=>r.enemigo===t),'num')}));{const T=sum(k.tot,'n');k.tot.forEach(x=>{x.valor=pct(x.n,T);x.j=juzgar('EHD',x.valor)})}

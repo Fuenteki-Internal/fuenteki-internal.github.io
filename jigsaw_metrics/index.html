@@ -125,9 +125,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 </form></dialog>
 
 <script src="config.js?v=27258e1a"></script>
-<script src="motor.js?v=cb8e52bc"></script>
-<script src="graficos.js?v=85ed4d7f"></script>
-<script src="kpis.js?v=86feedf2"></script>
+<script src="motor.js?v=fad49cb2"></script>
+<script src="graficos.js?v=852a48d3"></script>
+<script src="kpis.js?v=862c1f1c"></script>
 <script>
 {
 const $=id=>document.getElementById(id),{TIPOS,TNOM,PNOM,PLAN}=Motor,{esc,f,ico,glifo,col}=G;
@@ -273,10 +273,12 @@ function derecha(d){if(d.sinRango)panelSlam();if(d.pri)principal(d.pri);const C=
   $('l-'+d.id).innerHTML=leyHTML(leyenda(d,t));if($('d-'+d.id).open)$('t-'+d.id).innerHTML=tabla(k.filas)}
 
 /* ---------- resumen ---------- */
-function tablero(){const w=$('tablero').clientWidth;if(!w)return;const c=w>1000?5:w>620?4:2,fl=20/c,a=w/c,h=112,r=11,C=G.S.C;let s='';const sg=(i,j,v)=>((i*7+j*5+v*3)%2?1:-1);
+function tablero(){const w=$('tablero').clientWidth;if(!w)return;const c=w>1000?5:w>620?4:2,fl=20/c,a=w/c,h=156,r=11,C=G.S.C;let s='';const sg=(i,j,v)=>((i*7+j*5+v*3)%2?1:-1);
   const lado=(x,y,ux,uy,len,q,sig)=>{const P=(t,n)=>`${(x+ux*t-uy*n*sig).toFixed(1)} ${(y+uy*t+ux*n*sig).toFixed(1)}`;if(!sig)return`L${P(len,0)}`;return`L${P(q-r*.6,0)}C${P(q-r*.2,0)} ${P(q-r*1.15,r*.55)} ${P(q-r*.75,r*1.15)}C${P(q-r*.4,r*1.75)} ${P(q+r*.4,r*1.75)} ${P(q+r*.75,r*1.15)}C${P(q+r*1.15,r*.55)} ${P(q+r*.2,0)} ${P(q+r*.6,0)}L${P(len,0)}`};
-  KPI.forEach((d,n)=>{const i=n%c,j=Math.floor(n/c),x=i*a,y=j*h,Q=concluir(d),mx=Math.floor(a/7.6);const p=`M${x} ${y}`+lado(x,y,1,0,a,a*.8,j?sg(i,j,0):0)+lado(x+a,y,0,1,h,h*.5,i<c-1?sg(i+1,j,1):0)+lado(x+a,y+h,-1,0,a,a*.2,j<fl-1?-sg(i,j+1,0):0)+lado(x,y+h,0,-1,h,h*.5,i?-sg(i,j,1):0)+'Z';let ti='',xx=x+26;const W=a-64;for(const t of['bajo','ok','aviso','mal']){const q=Q.bs.filter(b=>b.tono===t).reduce((s,b)=>s+b.n,0);if(q){const l=q/Q.N*W;ti+=`<rect x="${xx}" y="${y+h-22}" width="${Math.max(1,l-2)}" height="6" rx="2" fill="${col(t)}"/>`;xx+=l}}
-    s+=`<a href="#${d.id}" aria-label="${esc(`${d.id} ${d.n}: ${Q.v} ${Q.u}. ${Q.tit}`)}"><path d="${p}" style="fill:var(--pieza);stroke:var(--campo)" stroke-width="4"/>`+G.txt(x+26,y+28,d.id,{t:15,p:700})+G.txt(x+26,y+60,Q.v,{t:28,p:600,c:C.ink,f:'Fredoka'})+G.txt(x+26,y+80,d.n.length>mx?d.n.slice(0,mx-1)+'…':d.n,{t:13})+ti+'</a>'});
+  /* cada pieza muestra el resultado principal del KPI (el del bloque d.pri, si tiene) y las barras de sus rangos */
+  const renglones=(t,m)=>{const o=[''];for(const p of t.split(' ')){const q=(o[o.length-1]+' '+p).trim();if(q.length<=m||!o[o.length-1])o[o.length-1]=q;else o.push(p)}if(o.length>2){o.length=2;o[1]=o[1].slice(0,m-1)+'…'}return o};
+  KPI.forEach((d,n)=>{const i=n%c,j=Math.floor(n/c),x=i*a,y=j*h,Q=concluir(d),R_=d.pri?concluir(d.pri):Q,mi=d.pri&&d.pri.mini,pie=R_.v==='–'||!mi?R_.u:typeof mi==='function'?mi(res.K[d.id]):mi,mx=Math.floor((a-46)/7);const p=`M${x} ${y}`+lado(x,y,1,0,a,a*.8,j?sg(i,j,0):0)+lado(x+a,y,0,1,h,h*.5,i<c-1?sg(i+1,j,1):0)+lado(x+a,y+h,-1,0,a,a*.2,j<fl-1?-sg(i,j+1,0):0)+lado(x,y+h,0,-1,h,h*.5,i?-sg(i,j,1):0)+'Z';let ti='',xx=x+26;const W=a-64;for(const t of['bajo','ok','aviso','mal']){const q=Q.bs.filter(b=>b.tono===t).reduce((s,b)=>s+b.n,0);if(q){const l=q/Q.N*W;ti+=`<rect x="${xx}" y="${y+h-22}" width="${Math.max(1,l-2)}" height="6" rx="2" fill="${col(t)}"/>`;xx+=l}}
+    s+=`<a href="#${d.id}" aria-label="${esc(`${d.id} ${d.n}: ${R_.v} ${R_.u}. ${R_.tit}`)}"><path d="${p}" style="fill:var(--pieza);stroke:var(--campo)" stroke-width="4"/>`+G.txt(x+26,y+28,d.id,{t:15,p:700})+G.txt(x+26,y+46,d.n.length>mx?d.n.slice(0,mx-1)+'…':d.n,{t:13})+G.txt(x+26,y+82,R_.v,{t:30,p:600,c:C.ink,f:'Fredoka'})+renglones(pie,mx).map((t,q)=>G.txt(x+26,y+101+q*15,t,{t:13,c:C.ink})).join('')+ti+'</a>'});
   $('tablero').innerHTML=`<svg viewBox="-2 -2 ${w+4} ${fl*h+4}" height="${fl*h+4}">${s}</svg>`;$('leyT').innerHTML=leyHTML([{g:'bajo',t:'Por debajo'},{g:'ok',t:'En rango'},{g:'aviso',t:'Desvío'},{g:'mal',t:'Desvío fuerte'}])}
 
 const CAB={min:'Mínimo esperado',max:'Máximo esperado',memoria:'Memoria',nivel:'Nivel',oleada:'Oleada',enemigo:'Enemigo',jugador:'Jugador',inicio:'Inicio (Argentina)',nombre:'Memoria',origen:'Último nivel',fuente:'Fuente',num:'Numerador',den:'Denominador',valor:'Valor',mediana:'Caso típico',enRango:'% en rango',jugadas:'Oleadas jugadas',conImpacto:'Oleadas con impacto',porOleada:'Impactos por oleada',pctImpacto:'% de oleadas con impacto',porIntento:'Cantidad por intento',veredicto:'Rango',segundos:'Segundos',inicial:'Tiempo inicial',porVida:'Derrotas por vida',aparecieron:'Aparecieron',porcentaje:'% de aparecidos',rtr:'RTR',deOleadas:'Oleadas del nivel',oleadas:'Oleadas de derrota',niveles:'Niveles'};
