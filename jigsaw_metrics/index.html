@@ -125,9 +125,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 </form></dialog>
 
 <script src="config.js?v=27258e1a"></script>
-<script src="motor.js?v=2cd4a408"></script>
-<script src="graficos.js?v=8a64e1f3"></script>
-<script src="kpis.js?v=ef53ba60"></script>
+<script src="motor.js?v=25c4b440"></script>
+<script src="graficos.js?v=5b5bdd93"></script>
+<script src="kpis.js?v=90280b85"></script>
 <script>
 {
 const $=id=>document.getElementById(id),{TIPOS,TNOM,PNOM,PLAN}=Motor,{esc,f,ico,glifo,col}=G;
@@ -255,7 +255,7 @@ const corta=(a,n)=>a.length>n?a.slice(0,n).join(', ')+` y ${a.length-n} más`:a.
 const ctx=(d,w,h)=>({nivel:grupo[d.id],k:res.K[d.id],r:res,N:res.N,w,h,cortes:act});
 const tipoDe=d=>d.tipos.find(t=>t.id===tipos[d.uid||d.id])||d.tipos[0];
 const partes=(t,c)=>{const g=t.g(c);return Array.isArray(g)?g:[[t.t||'',g]]};
-function leyenda(d,t){if(t.ley==='slam')return KPI.find(q=>q.id==='AEHPS').slam.map((t,i)=>({c:G.escalaN(i),t}));if(t.ley==='concentra')return res.K[d.id].filas.some(r=>r.num)?[{c:G.S.C.mal,t:'Nivel con más muertes'},{c:G.S.C.nd,t:'Otros niveles'}]:[];const k=res.K[d.id],o=[],TT=['bajo','ok','aviso','mal'],fs=t.id==='dob'||!k.oleadas||!['cal','calr'].includes(t.id)?k.filas:k.oleadas,tn={};fs.forEach(r=>{if(r.veredicto)(tn[r.tono]=tn[r.tono]||new Set()).add(r.veredicto)});
+function leyenda(d,t){if(t.ley==='slam')return KPI.find(q=>q.id==='AEHPS').slam.map((t,i)=>({c:G.escalaN(i),t}));if(t.ley==='concentra')return[...d.puestos(res.K[d.id]),...(t.id==='acum'?[{c:G.S.C.sua,t:'Línea: suma acumulada'}]:[])];const k=res.K[d.id],o=[],TT=['bajo','ok','aviso','mal'],fs=t.id==='dob'||!k.oleadas||!['cal','calr'].includes(t.id)?k.filas:k.oleadas,tn={};fs.forEach(r=>{if(r.veredicto)(tn[r.tono]=tn[r.tono]||new Set()).add(r.veredicto)});
   const tonos=q=>q.filter(x=>tn[x]).forEach(x=>o.push({g:x,t:[...tn[x]].join(' / ')}));
   if(t.ley.startsWith('enemigos'))TIPOS.filter(x=>k.filas.some(r=>r.enemigo===x)).forEach(x=>o.push({c:G.S.C.e[x],t:TNOM[x]}));
   if(t.ley==='tonos'||t.ley==='enemigosTonos')tonos(TT);if(['borde','enemigosBorde','enemigosAlerta'].includes(t.ley))tonos(['aviso','mal']);

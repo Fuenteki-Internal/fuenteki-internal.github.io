@@ -173,6 +173,7 @@ const grupoADPL=(M,L,c)=>{if(M===1&&L<=3)return'n'+L;const s=M+'_'+L;return c&&c
 
 /* ---------- 4. KPI ---------- */
 const div=(a,b)=>b?a/b:null,pct=(a,b)=>b?a/b*100:null;
+const NIVELES={1:16,2:14};
 function calcular(md,f={},cortes=cortesDoc(),sup={slams:1,dur:'real',base:'fragmento',adre:ADRE_BASE()}){
   const juzgar=(k,v,g)=>juzgarCon(cortes,k,g,v);
   const pasa=x=>(!f.s||x.s===f.s)&&(!f.p||x.p===f.p);
@@ -244,11 +245,11 @@ function calcular(md,f={},cortes=cortesDoc(),sup={slams:1,dur:'real',base:'fragm
   for(const M of Ms){const e0=E.filter(m=>m.M===M),des=new Set(sup.base==='todos'?md.jugs.filter(pasa).map(x=>x.p):I.filter(x=>x.M===M&&x.L===1&&x.gana).map(x=>x.p)),e=e0.filter(m=>des.has(m.p)),ent=new Set(e.map(m=>m.p));const nom=md.nomMem[M]||'Memoria '+M;
     fm.push({memoria:M,nombre:nom,num:ent.size,den:des.size,valor:pct(ent.size,des.size)});
     const c={};for(const p of des)c[p]=0;e.forEach(m=>c[m.p]++);fe.push({memoria:M,nombre:nom,num:e.length,den:des.size,valor:div(e.length,des.size),_dist:Object.values(c).sort((a,b)=>b-a)});
-    const o={};e0.forEach(m=>{const k=m.uL?`M${m.uM}·N${m.uL}`:'Sin dato';o[k]=(o[k]||0)+1});const orden=k=>k==='Sin dato'?1e6:+k.match(/M(\d+)/)[1]*1000+ +k.match(/N(\d+)/)[1];
-    Object.keys(o).sort((a,b)=>orden(a)-orden(b)).forEach(k=>fo.push({memoria:M,nombre:nom,origen:k,num:o[k],den:e0.length,valor:pct(o[k],e0.length)}))}
+    if(!e0.length)continue;/* todos los niveles de la memoria, aunque nadie haya entrado desde ellos */const o={},ot={};for(let L=1,u=Math.max(NIVELES[M]||0,...md.intentos.filter(x=>x.M===M).map(x=>x.L));L<=u;L++)o[`M${M}·N${L}`]=0;e0.forEach(m=>{const n=`M${m.uM}·N${m.uL}`,k=!m.uL?'Sin dato':m.uM===M?n:'Otra memoria';o[k]=(o[k]||0)+1;if(k==='Otra memoria')ot[n]=(ot[n]||0)+1});const orden=k=>k==='Sin dato'?1e6:k==='Otra memoria'?1e5:+k.match(/N(\d+)/)[1];
+    Object.keys(o).sort((a,b)=>orden(a)-orden(b)).forEach(k=>fo.push({memoria:M,nombre:nom,origen:k,...(k==='Otra memoria'?{_otras:ot}:{}),num:o[k],den:e0.length,valor:pct(o[k],e0.length)}))}
   k=arma('MAPR',fm,'% de jugadores',1);k.global=pct(sum(fm,'num'),sum(fm,'den'));
   k=arma('AMEPP',fe,'ingresos/jugador',2);k.global=div(sum(fe,'num'),sum(fe,'den'));
-  k=arma('MAEP',fo,'% de ingresos',1);{fo.forEach(r=>{if(r.origen==='Sin dato'){r.tono='nd';r.veredicto='';r.bi=-1}});const t=fo.filter(r=>r.origen!=='Sin dato');k.sinDato=E.length-sum(t,'num');k.global=null;k.total=E.length}
+  k=arma('MAEP',fo,'% de ingresos',1);{fo.forEach(r=>{if(!/^M\d/.test(r.origen)){r.tono='nd';r.veredicto='';r.bi=-1}});k.sinDato=E.length-sum(fo.filter(r=>r.origen!=='Sin dato'),'num');k.otraMem=sum(fo.filter(r=>r.origen==='Otra memoria'),'num');k.global=null;k.total=E.length}
   const src={};E.forEach(m=>src[m.desde]=(src[m.desde]||0)+1);
   k=arma('MAESD',Object.entries(src).sort((a,b)=>b[1]-a[1]).map(([s,n])=>({fuente:/level/i.test(s)?'Desde el nivel (victory_screen)':/menu/i.test(s)?'Desde el menú (level_selector)':s,num:n,den:E.length,valor:pct(n,E.length)})),'% de ingresos',1);
   const jug=new Set((f.M?[...I,...E]:md.jugs.filter(pasa)).map(x=>x.p));
