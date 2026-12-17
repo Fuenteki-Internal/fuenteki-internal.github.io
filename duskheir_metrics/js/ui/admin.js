@@ -89,13 +89,14 @@
     return card(t('source.title'), t('source.body'), [zone, msg, sharedLine(state.shared), DH.store.persistent ? null : h('p', { class: 'message message-notice' }, t('versions.storageWarning'))], { id: 'source' });
   }
 
-  const SHARED_KIND = { checking: 'info', downloading: 'info', updated: 'ok', current: 'ok', empty: 'info', denied: 'notice', offline: 'notice', error: 'alarm' };
+  const SHARED_KIND = { checking: 'info', downloading: 'info', updated: 'ok', current: 'ok', empty: 'info', dismissed: 'notice', noSessions: 'alarm', denied: 'notice', offline: 'notice', error: 'alarm' };
 
   /** State of the team copy, under the data source. */
   function sharedLine(shared) {
     if (!shared) return null;
     const text = t('shared.' + shared.status, { name: shared.name || '', date: shared.at ? formatDate(shared.at) : '', status: shared.code || '' });
-    return h('p', { class: 'message message-' + SHARED_KIND[shared.status], role: 'status' }, text);
+    const restore = shared.status === 'dismissed' ? h('button', { type: 'button', class: 'ghost', onclick: () => DH.app.restoreShared() }, t('shared.restore')) : null;
+    return h('p', { class: 'message message-' + SHARED_KIND[shared.status], role: 'status' }, text, restore ? ' ' : null, restore);
   }
 
   /** Asks for the team password and shares one stored version. */
@@ -211,11 +212,11 @@
             ? h('span', { class: 'chip chip-ok' }, t('versions.active'))
             : h('button', { type: 'button', onclick: async () => { await DH.app.activate(v.id); DH.app.render(); } }, t('versions.only')),
           h('button', { type: 'button', class: 'ghost', onclick: async () => { const rec = await DH.store.get(v.id); DH.dom.download(rec.name, rec.bytes); } }, t('versions.download')),
-          v.shared
-            ? h('span', { class: 'chip', title: t('versions.sharedAt', { date: formatDate(v.shared.at) }) }, t('versions.shared'))
-            : DH.shared.enabled()
-              ? h('button', { type: 'button', class: 'ghost', onclick: () => openShare(v.id, versionName(v)) }, t('versions.share'))
-              : null,
+          v.shared ? h('span', { class: 'chip', title: t('versions.sharedAt', { date: formatDate(v.shared.at) }) }, t('versions.shared')) : null,
+          // A team version that is no longer the latest can be shared again to become it.
+          DH.shared.enabled() && (!v.shared || (state.shared && state.shared.latest && state.shared.latest !== v.shared.id))
+            ? h('button', { type: 'button', class: 'ghost', title: v.shared ? t('versions.shareAgain.title') : null, onclick: () => openShare(v.id, versionName(v)) }, t(v.shared ? 'versions.shareAgain' : 'versions.share'))
+            : null,
           h('button', { type: 'button', class: 'ghost danger', onclick: () => { if (root.confirm(t('versions.confirmDelete', { name: versionName(v) }))) DH.app.removeVersion(v.id); } }, t('versions.delete'))
         )
       )

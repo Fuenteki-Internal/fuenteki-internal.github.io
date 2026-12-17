@@ -57,6 +57,11 @@
     return call('/ultimo');
   }
 
+  /** { nombre, fecha, bytes } of one shared version, without its data. */
+  function info(id) {
+    return call('/versiones/' + id + '/info');
+  }
+
   /** { id, nombre, fecha, bytes } of one shared version. */
   async function download(id) {
     const info = await call('/versiones/' + id + '/info');
@@ -80,5 +85,5 @@
     return { id, nombre: name, fecha: info.fecha };
   }
 
-  DH.shared = { enabled, latest, download, publish };
+  DH.shared = { enabled, latest, info, download, publish };
 })(typeof window !== 'undefined' ? window : globalThis);

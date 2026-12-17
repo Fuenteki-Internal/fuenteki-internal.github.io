@@ -145,7 +145,7 @@
     const existing = versions.find((r) => r.hash === hash);
     if (existing) {
       if (extra) await DH.store.update(existing.id, extra);
-      return { id: existing.id, duplicate: true, rows: existing.rows };
+      return { id: existing.id, duplicate: true, rows: existing.rows, sessions: existing.sessions };
     }
     const loaded = await DH.loader.load(name, bytes, DH.eventDictionary);
     const dataset = DH.quality.buildDataset(loaded, state.config, DH.eventDictionary);
@@ -167,7 +167,7 @@
     await DH.store.put(record);
     loadedCache.set(record.id, loaded);
     if (versions.length) setCompareDefaults([record].concat(versions), true);
-    return { id: record.id, duplicate: false, rows: loaded.rowsRead };
+    return { id: record.id, duplicate: false, rows: loaded.rowsRead, sessions: record.sessions };
   }
 
   // Each file chosen by hand cancels the activation of a shared download still in progress.
@@ -198,9 +198,17 @@
     render();
   }
 
+  // Team versions deleted in this browser. The team copy cannot be deleted from here, so
+  // without this list the next visit would download the deleted version again.
+  function dismissedShared() {
+    return prefs().sharedDismissed || [];
+  }
+
   /**
    * On opening, brings the latest version shared by the team. When it is already stored in
    * this browser nothing changes, so the versions chosen for the analysis stay as they were.
+   * It is not downloaded again when it was deleted here, and it is stored but not activated
+   * when it has no sessions to analyse (an export that came out empty or damaged).
    */
   async function syncShared() {
     if (!DH.shared.enabled()) return;
@@ -215,13 +223,25 @@
     }
     if (!id) return setShared('empty');
     const local = (await DH.store.list()).find((v) => v.shared && v.shared.id === id);
-    if (local) return setShared('current', { name: local.label || local.name, at: local.shared.at });
+    if (local) return setShared('current', { name: local.label || local.name, at: local.shared.at, latest: id });
+    if (dismissedShared().includes(id)) {
+      let meta = {};
+      try {
+        meta = (await DH.shared.info(id)) || {};
+      } catch (e) {
+        /* the name is only for the message */
+      }
+      return setShared('dismissed', { name: meta.nombre || id, at: meta.fecha, latest: id });
+    }
     setShared('downloading');
     try {
       const got = await DH.shared.download(id);
       const stored = await storeBuffer(got.nombre, got.bytes.buffer, { shared: { id, at: got.fecha } });
+      if (!stored.sessions) {
+        return setShared('noSessions', { name: got.nombre, at: got.fecha, latest: id });
+      }
       if (mine === turn) await activate(stored.id);
-      setShared('updated', { name: got.nombre, at: got.fecha });
+      setShared('updated', { name: got.nombre, at: got.fecha, latest: id });
       // Someone who opened the page without choosing a section lands on the results.
       if (mine === turn && !root.location.hash && state.output) route();
     } catch (e) {
@@ -235,11 +255,20 @@
     const done = await DH.shared.publish(record.name, new Uint8Array(record.bytes), password);
     await DH.store.update(id, { shared: { id: done.id, at: done.fecha } });
     state.records = state.records.map((r) => (r.id === id ? Object.assign({}, r, { shared: { id: done.id, at: done.fecha } }) : r));
-    setShared('current', { name: record.label || record.name, at: done.fecha });
+    setShared('current', { name: record.label || record.name, at: done.fecha, latest: done.id });
+  }
+
+  /** Downloads again the latest team version that was deleted in this browser. */
+  function restoreShared() {
+    const latest = state.shared && state.shared.latest;
+    savePrefs({ sharedDismissed: dismissedShared().filter((x) => x !== latest) });
+    return syncShared();
   }
   // endregion
 
   async function removeVersion(id) {
+    const record = (await DH.store.list()).find((r) => r.id === id);
+    if (record && record.shared && !dismissedShared().includes(record.shared.id)) savePrefs({ sharedDismissed: dismissedShared().concat(record.shared.id) });
     await DH.store.remove(id);
     loadedCache.delete(id);
     if (state.compare.base === id) state.compare.base = '';
@@ -388,6 +417,6 @@
   }
 
   DH.ui = DH.ui || {};
-  DH.app = { state, init, render, loadFile, activate, toggleVersion, updateVersion, removeVersion, shareVersion, comparison, setCompare, updateConfig, replaceConfig, recompute, setMessage };
+  DH.app = { state, init, render, loadFile, activate, toggleVersion, updateVersion, removeVersion, shareVersion, restoreShared, comparison, setCompare, updateConfig, replaceConfig, recompute, setMessage };
   root.addEventListener('DOMContentLoaded', init);
 })(typeof window !== 'undefined' ? window : globalThis);
