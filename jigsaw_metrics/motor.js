@@ -103,7 +103,7 @@ function construir(recs,op={}){
   const numMem={};for(const k in voto)numMem[k]=+Object.entries(voto[k]).sort((a,b)=>b[1]-a[1])[0][0];
   const nomMem={};for(const k in numMem)nomMem[numMem[k]]=k;
   for(const m of memorias)m.M=numMem[m.mem]||0;
-  cal.sesiones=sesiones.length;cal.sesionesConFin=sesiones.filter(s=>s.fin!=null).length;
+  cal.corte=o.corte;cal.sesiones=sesiones.length;cal.sesionesConFin=sesiones.filter(s=>s.fin!=null).length;
   return {intentos,sesiones,memorias,nomMem,cal,svc:Object.entries(svc).map(([k,v])=>({k,n:v.n,jug:[...jugadores.values()].filter(x=>x.s===k).length,entra:v.entra,nuevo:v.nuevo,juego:v.juego,a:v.a,b:v.b})),jugadores:[...new Set([...jugadores.values()].map(x=>x.p))],jugs:[...jugadores.values()]};
 }
 
@@ -174,7 +174,7 @@ const grupoADPL=(M,L,c)=>{if(M===1&&L<=3)return'n'+L;const s=M+'_'+L;return c&&c
 /* ---------- 4. KPI ---------- */
 const div=(a,b)=>b?a/b:null,pct=(a,b)=>b?a/b*100:null;
 const NIVELES={1:16,2:14};
-function calcular(md,f={},cortes=cortesDoc(),sup={slams:1,dur:'real',base:'fragmento',adre:ADRE_BASE()}){
+function calcular(md,f={},cortes=cortesDoc(),sup={slams:1,dur:'eventos',base:'fragmento',adre:ADRE_BASE()}){
   const juzgar=(k,v,g)=>juzgarCon(cortes,k,g,v);
   const pasa=x=>(!f.s||x.s===f.s)&&(!f.p||x.p===f.p);
   const I=md.intentos.filter(x=>pasa(x)&&(!f.M||x.M===f.M)&&x.L>0);
@@ -236,9 +236,9 @@ function calcular(md,f={},cortes=cortesDoc(),sup={slams:1,dur:'real',base:'fragm
   k.tot=TIPOS.map(t=>({t,n:N.reduce((a,n)=>a+acum(n,'pu',t),0),act:N.reduce((a,n)=>a+acum(n,'act',t),0)}));
 
   /* Categoría 3 (no se filtra por memoria: la sesión es una sola) */
-  const S0=md.sesiones.filter(pasa),S=S0.filter(s=>s.n>0&&s.b>s.a),SD=sup.dur==='real'?S0.filter(s=>s.fin!=null):S;
-  k=arma('ASD',SD.map((s,i)=>({jugador:s.p,inicio:new Date(s.a).toISOString(),num:(s.b-s.a)/6e4,valor:sup.dur==='real'?s.fin/60:s.activo/6e4,niveles:s.niveles})).sort((a,b)=>b.valor-a.valor),'minutos/sesión',1);
-  k.global=div(sum(k.filas,'valor'),SD.length);k.bruto=div(sum(k.filas,'num'),SD.length);k.estimadas=S.length;const ord=k.filas.map(r=>r.valor).sort((a,b)=>a-b);k.mediana=ord.length?(ord[(ord.length-1)>>1]+ord[ord.length>>1])/2:null;k.descartadas=S0.length-S.length;
+  const S0=md.sesiones.filter(pasa),S=S0.filter(s=>s.n>0&&s.b>s.a),SD=sup.dur==='fin'?S0.filter(s=>s.fin!=null):S,largo=s=>(s.b-s.a)/6e4; // entre el primer y el último evento, con la hora que Talo guarda en cada uno
+  k=arma('ASD',SD.map((s,i)=>({jugador:s.p,inicio:new Date(s.a).toISOString(),ultimo:new Date(s.b).toISOString(),num:largo(s),valor:sup.dur==='fin'?s.fin/60:sup.dur==='activo'?s.activo/6e4:largo(s),niveles:s.niveles})).sort((a,b)=>b.valor-a.valor),'minutos/sesión',1);
+  k.global=div(sum(k.filas,'valor'),SD.length);k.bruto=div(sum(k.filas,'num'),SD.length);k.estimadas=S.length;k.sinPausas=div(sum(S,'activo')/6e4,S.length);{const q=S.filter(s=>s.fin!=null).map(s=>Math.abs(s.fin/60-largo(s)));k.control={n:q.length,dif:q.length?Math.max(...q):null}}const ord=k.filas.map(r=>r.valor).sort((a,b)=>a-b);k.mediana=ord.length?(ord[(ord.length-1)>>1]+ord[ord.length>>1])/2:null;k.descartadas=S0.length-S.length;
   k=arma('ALCPS',S.map(s=>({jugador:s.p,inicio:new Date(s.a).toISOString(),valor:s.niveles})).sort((a,b)=>b.valor-a.valor),'niveles/sesión',1);k.global=div(sum(k.filas,'valor'),S.length);k.embudo=N.map(n=>({id:n.id,M:n.M,L:n.L,llegan:n.jug,completan:n.ganadores}));
   const E=md.memorias.filter(m=>pasa(m)&&(!f.M||m.M===f.M));
   const Ms=[...new Set([...N.map(n=>n.M),...E.map(m=>m.M)])].filter(Boolean).sort();
