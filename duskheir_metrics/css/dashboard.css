@@ -3047,6 +3047,54 @@ tr.row-changed td:first-child {
   }
 }
 
+/* Presentation exported as PDF: one 1280 × 720 page per slide. presentation.js sets the
+   pres-printing class while the print dialog is open; the report keeps its A4 pages. */
+@page slides {
+  size: 1280px 720px;
+  margin: 0;
+}
+
+html.pres-printing .pres-toolbar,
+html.pres-printing .pres-progress {
+  display: none !important;
+}
+
+html.pres-printing .pres-stage {
+  height: auto !important;
+  overflow: visible;
+}
+
+html.pres-printing .pres-frame {
+  position: static;
+  height: auto;
+}
+
+@media print {
+  html.pres-printing body {
+    background: #ffffff;
+  }
+
+  html.pres-printing .page.presentation {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html.pres-printing .slide {
+    page: slides;
+    break-after: page;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  html.pres-printing .slide:last-child {
+    break-after: auto;
+  }
+}
+
 /* Back link to the FuentekiLab site */
 .home-link {
   margin-right: 0.25rem;

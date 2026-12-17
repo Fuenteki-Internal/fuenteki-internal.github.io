@@ -27,6 +27,7 @@
 
   const ui = Object.assign({ index: 0, count: 0, mode: 'slides', deviations: false }, readPrefs());
   let current = null;
+  let printing = false;
 
   function readPrefs() {
     try {
@@ -659,7 +660,7 @@
   }
 
   function layout() {
-    if (!current || ui.mode !== 'slides') return;
+    if (!current || ui.mode !== 'slides' || printing) return;
     const { stage, frameEl } = current;
     if (!stage.isConnected) return;
     const full = root.document.fullscreenElement === stage;
@@ -700,6 +701,60 @@
     current.prev.disabled = ui.index === 0;
     current.next.disabled = ui.index === n - 1;
     root.history.replaceState(null, '', '#presentation/' + (ui.index + 1));
+  }
+
+  /**
+   * Saves the slides as a PDF through the print dialog of the browser, one slide per page at
+   * 1280 × 720 and in the light theme. All slides are shown unscaled and fitted before the
+   * dialog opens; when it closes, the view returns to the slide that was open. The document
+   * mode switches to slides first, because the PDF always keeps the slide layout.
+   */
+  function exportPdf() {
+    if (printing) return;
+    if (ui.mode !== 'slides') {
+      ui.mode = 'slides';
+      savePrefs();
+      DH.app.render();
+    }
+    if (root.document.fullscreenElement) root.document.exitFullscreen().catch(() => {});
+    // Waits two frames so the pending layout of the view has run before the slides change.
+    root.requestAnimationFrame(() => root.requestAnimationFrame(printSlides));
+  }
+
+  function printSlides() {
+    if (!current) return;
+    const html = root.document.documentElement;
+    const { stage, frameEl, els } = current;
+    const theme = html.dataset.theme;
+    const title = root.document.title;
+    printing = true;
+    html.dataset.theme = 'day';
+    html.classList.add('pres-printing');
+    root.document.title = 'Duskheir · ' + t('nav.presentation');
+    stage.classList.remove('fluid');
+    stage.style.height = '';
+    frameEl.style.transform = '';
+    frameEl.style.left = '';
+    frameEl.style.top = '';
+    els.forEach((el) => (el.hidden = false));
+    // Fitting reads the size of each box, so a few passes let nested boxes settle.
+    for (let pass = 0; pass < 4; pass++) els.forEach((el) => fitSlide(el, 3));
+    const restore = () => {
+      root.removeEventListener('afterprint', restore);
+      if (!printing) return;
+      printing = false;
+      html.classList.remove('pres-printing');
+      if (theme) html.dataset.theme = theme;
+      root.document.title = title;
+      if (current) {
+        go(ui.index);
+        layout();
+      }
+    };
+    root.addEventListener('afterprint', restore);
+    root.print();
+    // Browsers whose print call returns before the dialog closes restore on "afterprint".
+    if (!('onafterprint' in root)) restore();
   }
 
   function toggleFullscreen() {
@@ -786,6 +841,7 @@
         t('pres.deviations')
       ),
       h('div', { class: 'pres-nav' }, prev, select, counter, next),
+      h('button', { type: 'button', class: 'pres-pdf', title: t('pres.pdfHint'), onclick: exportPdf }, t('pres.pdf')),
       ui.mode === 'slides' ? h('button', { type: 'button', class: 'pres-full', onclick: toggleFullscreen }, t('pres.fullscreen')) : null,
       ui.mode === 'slides' ? h('span', { class: 'pres-keys' }, t('pres.keys')) : null
     );
